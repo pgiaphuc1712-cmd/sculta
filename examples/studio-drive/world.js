@@ -166,7 +166,7 @@ function canvasTex(w, h, draw) {
   return t;
 }
 function roadTexture() {
-  return canvasTex(256, 256, (g) => {
+  return canvasTex(512, 512, (g) => { g.scale(2, 2);
     g.fillStyle = '#33373c'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 5200; i++) {
       const v = 120 + Math.random() * 80 | 0;
@@ -178,22 +178,24 @@ function roadTexture() {
   });
 }
 function cityGroundTexture() {
-  // 620 m across 2048 px: streets every 46 m (152 px), street width 10 m (33 px)
-  return canvasTex(2048, 2048, (g) => {
-    g.fillStyle = '#5b6066'; g.fillRect(0, 0, 2048, 2048); // sidewalk base
-    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; g.fillRect(Math.random() * 2048, Math.random() * 2048, 3, 3); }
-    const pxm = 2048 / 620, pitch = 46 * pxm, sw = 10 * pxm;
+  // 620 m across 4096 px: streets every 46 m, street width 10 m
+  const S = 4096, K = S / 2048;
+  return canvasTex(S, S, (g) => {
+    g.fillStyle = '#5b6066'; g.fillRect(0, 0, S, S); // sidewalk base
+    for (let i = 0; i < 30000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; g.fillRect(Math.random() * S, Math.random() * S, 4, 4); }
+    for (let i = 0; i < 12000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`; g.fillRect(Math.random() * S, Math.random() * S, 4, 4); }
+    const pxm = S / 620, sw = 10 * pxm;
     // streets aligned so block centres fall at -253 + k*46 (world) -> px = (w+310)*pxm
     g.fillStyle = '#2f3338';
     for (let k = 0; k <= 13; k++) {
       const wx = -276 + k * 46, px = (wx + 310) * pxm;
-      g.fillRect(px - sw / 2, 0, sw, 2048);
-      g.fillRect(0, px - sw / 2, 2048, sw);
+      g.fillRect(px - sw / 2, 0, sw, S);
+      g.fillRect(0, px - sw / 2, S, sw);
     }
     g.fillStyle = 'rgba(240,240,240,0.85)';
     for (let k = 0; k <= 13; k++) {
       const wx = -276 + k * 46, px = (wx + 310) * pxm;
-      for (let s = 24; s < 2048; s += 64) { g.fillRect(px - 2, s, 4, 26); g.fillRect(s, px - 2, 26, 4); }
+      for (let s = 24 * K; s < S; s += 64 * K) { g.fillRect(px - 2 * K, s, 4 * K, 26 * K); g.fillRect(s, px - 2 * K, 26 * K, 4 * K); }
     }
   });
 }
@@ -291,7 +293,7 @@ export function buildWorld(scene, maxAniso = 8) {
     colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
   }
   tg.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const detailTex = canvasTex(256, 256, (g) => {
+  const detailTex = canvasTex(1024, 1024, (g) => { g.scale(4, 4);
     g.fillStyle = '#cfcfcf'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 9000; i++) {
       const v = 150 + Math.random() * 105 | 0;
@@ -349,7 +351,7 @@ export function buildWorld(scene, maxAniso = 8) {
   for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) {
     const cx = -253 + i * 46, cz = -253 + j * 46;
     if (Math.abs(cx) < 30 && Math.abs(cz) < 30) continue; // spawn plaza
-    if (rnd() < 0.30) continue; // vacant block
+    if (rnd() < 0.08) continue; // vacant block
     const w = 20 + rnd() * 14, d = 20 + rnd() * 14;
     const centreBoost = 1 - Math.hypot(cx, cz) / 460;
     const h = 9 + Math.pow(rnd(), 1.8) * 58 * (0.45 + centreBoost);
@@ -388,7 +390,7 @@ export function buildWorld(scene, maxAniso = 8) {
   scene.add(poles, heads);
 
   // trees + rocks (instanced)
-  const NT = 2100;
+  const NT = 6000;
   const trunkG = new THREE.CylinderGeometry(0.16, 0.3, 2.8, 6); trunkG.translate(0, 1.4, 0);
   const canG = new THREE.IcosahedronGeometry(2.3, 1); canG.translate(0, 4.4, 0); canG.scale(1, 1.25, 1);
   const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: '#5a4530', roughness: 1 }), NT);
@@ -414,7 +416,7 @@ export function buildWorld(scene, maxAniso = 8) {
   canopies.castShadow = true;
   scene.add(trunks, canopies);
 
-  const NR = 240;
+  const NR = 700;
   const rockG = new THREE.DodecahedronGeometry(1, 0);
   const rocks = new THREE.InstancedMesh(rockG, new THREE.MeshStandardMaterial({ color: '#7e7a73', roughness: 1, flatShading: true }), NR);
   let rp = 0; guard = 0;

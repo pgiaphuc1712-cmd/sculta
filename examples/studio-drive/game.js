@@ -186,9 +186,19 @@ function attachHeadlights(def, built) {
   headlights = { group: g, spots, on: false, frontMats, rearMat: rear.m };
 }
 
+function cycleGarageCar(dir) {
+  const i = CARS.findIndex(c => c.id === P.def.id);
+  setPlayerCar(CARS[(i + dir + CARS.length) % CARS.length]);
+}
+
+let _carSwitchToken = 0;
 async function setPlayerCar(def) {
+  const tk = ++_carSwitchToken;
   P.def = def;
+  const st0 = $('carStatus'); if (st0) st0.textContent = 'Loading ' + def.name + '…';
+  renderGarageSelection();
   const built = await loadCar(def);
+  if (tk !== _carSwitchToken) return; // superseded by a newer switch
   P.built = built;
   carGroup.clear();
   carGroup.add(built.group);
@@ -197,18 +207,31 @@ async function setPlayerCar(def) {
   for (const w of built.rig) { w.pivot.rotation.y = 0; w.spinner.rotation.x = 0; }
   $('hudCar').textContent = def.name;
   $('hudCarSub').textContent = def.sub;
+  const st1 = $('carStatus'); if (st1) st1.textContent = '';
   renderGarageSelection();
 }
 
 // ---------- traffic ----------
 const traffic = [];
 const TRAFFIC_PLAN = [
-  { car: 'tidewater', s: 300, dir: 1, speed: 21 },
-  { car: 'tamarack', s: 1250, dir: 1, speed: 24 },
-  { car: 'regalia', s: 2300, dir: 1, speed: 20 },
-  { car: 'tidewater', s: 800, dir: -1, speed: 22 },
-  { car: 'tamarack', s: 1750, dir: -1, speed: 25 },
-  { car: 'regalia', s: 2900, dir: -1, speed: 19 },
+  { car: 'tidewater', s: 120, dir: 1, speed: 21 },
+  { car: 'aeris', s: 420, dir: 1, speed: 23 },
+  { car: 'tamarack', s: 720, dir: 1, speed: 24 },
+  { car: 'sola', s: 1020, dir: 1, speed: 22 },
+  { car: 'regalia', s: 1320, dir: 1, speed: 20 },
+  { car: 'vesper2', s: 1620, dir: 1, speed: 23 },
+  { car: 'tidewater', s: 1900, dir: 1, speed: 22 },
+  { car: 'aeris', s: 2200, dir: 1, speed: 24 },
+  { car: 'tamarack', s: 2500, dir: 1, speed: 25 },
+  { car: 'tidewater', s: 300, dir: -1, speed: 22 },
+  { car: 'sola', s: 600, dir: -1, speed: 21 },
+  { car: 'regalia', s: 900, dir: -1, speed: 19 },
+  { car: 'vesper2', s: 1200, dir: -1, speed: 22 },
+  { car: 'tidewater', s: 1500, dir: -1, speed: 23 },
+  { car: 'aeris', s: 1800, dir: -1, speed: 24 },
+  { car: 'regalia', s: 2100, dir: -1, speed: 20 },
+  { car: 'tamarack', s: 2400, dir: -1, speed: 25 },
+  { car: 'sola', s: 2700, dir: -1, speed: 22 },
 ];
 async function spawnTraffic() {
   const templates = {};
@@ -262,8 +285,11 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyH') $('help').classList.toggle('hidden');
   if (e.code === 'Enter' && mode === 'garage') exitGarage();
   if (e.code === 'Escape' && mode === 'garage') exitGarage();
-  if (mode === 'garage' && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
-    setPlayerCar(CARS[+e.code.slice(-1) - 1]);
+  if (mode === 'garage') {
+    const digitMap = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8, Digit0: 9 };
+    if (e.code in digitMap && CARS[digitMap[e.code]]) setPlayerCar(CARS[digitMap[e.code]]);
+    else if (!e.repeat && (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'BracketRight')) cycleGarageCar(1);
+    else if (!e.repeat && (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'BracketLeft')) cycleGarageCar(-1);
   }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
 });
@@ -502,8 +528,12 @@ function exitGarage() {
 }
 function renderGarageSelection() {
   document.querySelectorAll('.carCard').forEach(el => {
-    el.classList.toggle('sel', el.dataset.id === P.def.id);
+    const sel = el.dataset.id === P.def.id;
+    el.classList.toggle('sel', sel);
+    if (sel) el.scrollIntoView({ block: 'nearest' });
   });
+  const cc = $('carCounter');
+  if (cc) cc.textContent = (CARS.findIndex(c => c.id === P.def.id) + 1) + ' / ' + CARS.length;
 }
 function buildGarageUI() {
   const list = $('carList');
@@ -706,6 +736,7 @@ addEventListener('resize', () => {
     console.error(e);
   }
   window.__P = P; window.__traffic = traffic; window.__snap = snapCamera; window.__ring = ringPath; window.__trafficPose = trafficPose;
+  window.__cycleCar = d => cycleGarageCar(d);
   window.__todSnap = i => { todIdx = ((i % TOD.length) + TOD.length) % TOD.length; todLastLabel = ''; applyTod(10); };
   window.__sim = (secs, inp) => {
     const n = Math.round(secs * 60); let r = { vF: 0 };
