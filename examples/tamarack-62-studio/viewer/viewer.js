@@ -50,34 +50,87 @@ async function launch(){
    for(let i=0;i<4;i++){const s=new T.Mesh(new T.BoxGeometry(v.w-.01,.011,.004),slatMat);s.position.set(0,-v.h/2+v.h*(i+.5)/4,.008);s.rotation.x=-.6;g.add(s)}
    car.add(g);
  }
- // ---------- modelled V8 engine (car space; revealed in Mechanical / Bay view) ----------
+ // ---------- modelled V8 engine + radiator (car space; revealed in Mechanical / Bay view) ----------
  const engineG=new T.Group();engineG.name='Engine';engineG.visible=false;
+ const radG=new T.Group();radG.name='Radiator';radG.visible=false;let radFan=null;
  {
-  const cast=new T.MeshStandardMaterial({color:0x2b2e33,metalness:.75,roughness:.5});
+  const cast=new T.MeshStandardMaterial({color:0x2e3238,metalness:.75,roughness:.5});
   const alu=new T.MeshStandardMaterial({color:0xa8adb3,metalness:.9,roughness:.35});
+  const aluDark=new T.MeshStandardMaterial({color:0x6d747c,metalness:.85,roughness:.45});
   const eblack=new T.MeshStandardMaterial({color:0x14161a,metalness:.4,roughness:.6});
-  const headerMat=new T.MeshStandardMaterial({color:0x7a6250,metalness:.9,roughness:.45});
-  const accentMat=new T.MeshStandardMaterial({color:0x8a3324,metalness:.6,roughness:.45});
-  const bx=(w,h,d,m,x,y,z,rx=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.x=rx;o.name='EnginePart';engineG.add(o);return o};
-  bx(.60,.34,.44,cast,0,0,0);
-  bx(.44,.09,.32,eblack,-.02,-.20,0);
-  bx(.07,.30,.40,alu,.325,-.02,0);
-  const pul=new T.Mesh(new T.CylinderGeometry(.095,.095,.05,20),eblack);pul.rotation.z=Math.PI/2;pul.position.set(.385,-.07,0);pul.name='EnginePart';engineG.add(pul);
+  const headerMat=new T.MeshStandardMaterial({color:0x8a6f57,metalness:.9,roughness:.42});
+  const accentMat=new T.MeshStandardMaterial({color:0x9c3524,metalness:.55,roughness:.42});
+  const rubberMatE=new T.MeshStandardMaterial({color:0x17181a,metalness:.1,roughness:.9});
+  const wireMat=new T.MeshStandardMaterial({color:0x6e1d1d,metalness:.2,roughness:.7});
+  const rc=document.createElement('canvas');rc.width=rc.height=128;const rx=rc.getContext('2d');
+  rx.fillStyle='#454c55';rx.fillRect(0,0,128,128);rx.fillStyle='#a7b0ba';for(let y=0;y<128;y+=6)rx.fillRect(0,y,128,2);rx.fillStyle='#6a727c';for(let x=0;x<128;x+=16)rx.fillRect(x,0,2,128);
+  const finTex=new T.CanvasTexture(rc);finTex.wrapS=finTex.wrapT=T.RepeatWrapping;finTex.repeat.set(7,2);
+  const finMat=new T.MeshStandardMaterial({map:finTex,color:0xffffff,metalness:.6,roughness:.5,emissive:0x2b3036,emissiveMap:finTex,emissiveIntensity:.55});
+  const bx=(parent,w,h,d,m,x,y,z,rx2=0,rz=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.x=rx2;o.rotation.z=rz;o.name='EnginePart';parent.add(o);return o};
+  const cyl=(parent,r1,r2,len,m,x,y,z,axis='x',seg=18)=>{const o=new T.Mesh(new T.CylinderGeometry(r1,r2,len,seg),m);o.position.set(x,y,z);if(axis==='x')o.rotation.z=Math.PI/2;if(axis==='z')o.rotation.x=Math.PI/2;o.name='EnginePart';parent.add(o);return o};
+  const tube=(parent,pts,r,m)=>{const o=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q=>new T.Vector3(...q))),24,r,8),m);o.name='EnginePart';parent.add(o);return o};
+  // --- engine block, ribs, sump ---
+  bx(engineG,.60,.34,.44,cast,0,0,0);
+  for(const rxp of [-.19,0,.19])bx(engineG,.035,.27,.465,cast,rxp,-.01,0);
+  bx(engineG,.48,.025,.36,aluDark,-.03,-.155,0);
+  bx(engineG,.46,.10,.34,eblack,-.03,-.21,0);
+  for(const sd of [1,-1])for(const mxp of [-.18,.18])bx(engineG,.10,.05,.07,cast,mxp,-.24,sd*.24);
+  // --- front drive: timing cover, water pump, crank pulley, alternator, belt ---
+  bx(engineG,.07,.30,.40,alu,.325,-.02,0);
+  bx(engineG,.07,.13,.17,cast,.345,.14,0);
+  cyl(engineG,.095,.095,.045,eblack,.38,-.07,0,'x',24);
+  cyl(engineG,.068,.068,.17,aluDark,.31,-.03,-.27,'x',20);
+  cyl(engineG,.05,.055,.04,eblack,.215,-.03,-.27,'x',16);
+  cyl(engineG,.045,.045,.03,eblack,.41,-.03,-.27,'x',16);
+  bx(engineG,.05,.16,.045,cast,.27,-.13,-.25,0,.3);
+  tube(engineG,[[.415,.03,0],[.415,.025,-.265],[.415,-.03,-.325],[.415,-.085,-.265],[.415,-.17,0],[.415,-.07,.102]],.013,rubberMatE).geometry=new T.TubeGeometry(new T.CatmullRomCurve3([[.415,.03,0],[.415,.025,-.265],[.415,-.03,-.325],[.415,-.085,-.265],[.415,-.17,0],[.415,-.07,.102]].map(q=>new T.Vector3(...q)),true),48,.013,6);
+  // --- heads, valve covers, intake + runners ---
   for(const sd of [1,-1]){
-    bx(.56,.10,.20,alu,0,.195,sd*.235,-sd*.72);
-    bx(.50,.055,.15,accentMat,0,.265,sd*.30,-sd*.72);
-    for(let i=0;i<4;i++){const x0=-.195+i*.13;
-      const curve=new T.CatmullRomCurve3([new T.Vector3(x0,.13,sd*.335),new T.Vector3(x0,0,sd*.40),new T.Vector3(x0-.10,-.15,sd*.375),new T.Vector3(x0-.26,-.215,sd*.27),new T.Vector3(-.44,-.235,sd*.20)]);
-      const tube=new T.Mesh(new T.TubeGeometry(curve,20,.021,8),headerMat);tube.name='EnginePart';engineG.add(tube)}
-    const col=new T.Mesh(new T.CylinderGeometry(.045,.05,.18,14),headerMat);col.rotation.z=Math.PI/2.4;col.position.set(-.48,-.24,sd*.17);col.name='EnginePart';engineG.add(col);
+    bx(engineG,.56,.10,.20,alu,0,.195,sd*.235,-sd*.72);
+    bx(engineG,.50,.055,.15,accentMat,0,.268,sd*.30,-sd*.72);
+    for(let i=0;i<4;i++){const x0=-.18+i*.12;tube(engineG,[[x0,.25,sd*.08],[x0,.24,sd*.19],[x0,.205,sd*.29]],.017,alu)}
   }
-  bx(.34,.09,.24,alu,-.02,.235,0);
-  bx(.16,.07,.16,cast,-.02,.30,0);
-  const air=new T.Mesh(new T.CylinderGeometry(.20,.215,.085,24),eblack);air.scale.set(1.3,1,.82);air.position.set(-.02,.375,0);air.name='EnginePart';engineG.add(air);
-  const dist=new T.Mesh(new T.CylinderGeometry(.035,.04,.09,12),eblack);dist.position.set(-.27,.27,0);dist.name='EnginePart';engineG.add(dist);
-  const eng=CFG.engine||{c:[0,.42,1.38],ry:0,s:.85};
+  bx(engineG,.34,.09,.24,alu,-.02,.235,0);
+  // --- carburettor, velocity stack, oval airbox ---
+  bx(engineG,.17,.075,.17,cast,-.02,.305,0);
+  const stack=new T.Mesh(new T.TorusGeometry(.072,.02,10,24),alu);stack.rotation.x=Math.PI/2;stack.position.set(-.02,.348,0);stack.name='EnginePart';engineG.add(stack);
+  const airBase=cyl(engineG,.215,.215,.018,eblack,-.02,.352,0,'y',28);airBase.scale.set(1.3,1,.85);
+  const airLid=cyl(engineG,.20,.208,.075,eblack,-.02,.397,0,'y',28);airLid.scale.set(1.3,1,.85);
+  const airTop=cyl(engineG,.13,.13,.014,aluDark,-.02,.44,0,'y',24);airTop.scale.set(1.3,1,.85);
+  cyl(engineG,.016,.016,.03,alu,-.02,.458,0,'y',10);
+  // --- distributor + plug wires ---
+  cyl(engineG,.032,.038,.07,eblack,-.27,.27,0,'y',14);
+  cyl(engineG,.046,.05,.035,accentMat,-.27,.318,0,'y',14);
+  for(const sd of [1,-1])for(let i=0;i<4;i++){const x0=-.19+i*.13;tube(engineG,[[-.27,.335,sd*.03],[-.20,.40,sd*.19],[x0,.315,sd*.305]],.0055,wireMat)}
+  // --- exhaust headers, collectors, side pipes ---
+  for(const sd of [1,-1]){
+    for(let i=0;i<4;i++){const x0=-.195+i*.13;tube(engineG,[[x0,.12,sd*.33],[x0,0,sd*.405],[x0-.09,-.14,sd*.39],[x0-.24,-.21,sd*.30],[-.42,-.23,sd*.21]],.024,headerMat)}
+    const col=cyl(engineG,.042,.054,.20,headerMat,-.50,-.245,sd*.185,'x',16);col.rotation.z=1.15;
+    tube(engineG,[[-.56,-.27,sd*.19],[-.82,-.30,sd*.28],[-1.06,-.29,sd*.35]],.03,headerMat);
+    const tip=cyl(engineG,.033,.037,.09,eblack,-1.12,-.28,sd*.365,'x',14);tip.rotation.z=1.35;
+  }
+  // --- radiator hoses (engine front -> radiator) ---
+  const eng=CFG.engine||{c:[0,.42,1.38],ry:0,s:.85,hoseEnd:.72};
+  const he=eng.hoseEnd||.72;
+  tube(engineG,[[.30,.15,.02],[.48,.17,.03],[he-.08,.13,.02],[he,.07,.01]],.033,rubberMatE);
+  tube(engineG,[[.28,-.15,.05],[.46,-.16,.05],[he-.06,-.13,.04],[he,-.10,.03]],.036,rubberMatE);
   engineG.position.set(...eng.c);engineG.rotation.y=eng.ry||0;engineG.scale.setScalar(eng.s||1);
   car.add(engineG);
+  // --- radiator: finned core, tanks, channels, cap, fan ---
+  const rcfg=CFG.radiator||{c:[0,.33,2.02],ry:0,w:1.06,h:.34};
+  const core=new T.Mesh(new T.BoxGeometry(rcfg.w,rcfg.h,.045),finMat);core.name='RadiatorPart';radG.add(core);
+  bx(radG,rcfg.w+.03,.07,.075,aluDark,0,rcfg.h/2+.015,0);
+  bx(radG,rcfg.w+.03,.07,.075,aluDark,0,-rcfg.h/2-.015,0);
+  bx(radG,.05,rcfg.h,.06,aluDark,-rcfg.w/2-.008,0,0);bx(radG,.05,rcfg.h,.06,aluDark,rcfg.w/2+.008,0,0);
+  cyl(radG,.03,.03,.032,alu,rcfg.w*.28,rcfg.h/2+.06,0,'y',14);
+  const fanR=Math.min(rcfg.w,rcfg.h)*.44;
+  const ring=new T.Mesh(new T.TorusGeometry(fanR+.012,.013,10,40),eblack);ring.position.z=-.085;ring.name='RadiatorPart';radG.add(ring);
+  radFan=new T.Group();radFan.position.z=-.085;radG.add(radFan);
+  cyl(radFan,.052,.052,.055,eblack,0,0,0,'z',18);
+  const bladeGeo=new T.BoxGeometry(.085,fanR*.82,.011);bladeGeo.translate(0,fanR*.46,0);
+  for(let i=0;i<7;i++){const piv=new T.Group();piv.rotation.z=i*Math.PI*2/7;const bl=new T.Mesh(bladeGeo,aluDark);bl.rotation.y=.55;bl.name='RadiatorPart';piv.add(bl);radFan.add(piv)}
+  radG.position.set(...rcfg.c);radG.rotation.y=rcfg.ry||0;if(rcfg.rx)radG.rotation.x=rcfg.rx;
+  car.add(radG);
  }
  // ---------- move everything except steer groups into bodyG (sprung mass) ----------
  for(const ch of [...car.children]){if(ch.name.startsWith('Steer_'))continue;bodyG.attach(ch)}
@@ -139,7 +192,7 @@ async function launch(){
  const ghost=new T.MeshBasicMaterial({color:0x0f2942,transparent:true,opacity:.095,depthWrite:false,side:T.DoubleSide});
  const tints={spring:new T.MeshStandardMaterial({color:0x00b5d9,metalness:.28,roughness:.35,side:T.DoubleSide}),arm:new T.MeshStandardMaterial({color:0xff7e1e,metalness:.28,roughness:.35,side:T.DoubleSide}),damper:new T.MeshStandardMaterial({color:0x00bd7e,metalness:.28,roughness:.35,side:T.DoubleSide})};
  function draw(){sh.visible=camera.position.y>0;sh.material.opacity=mode===0?1:.3;renderer.render(scene,camera)}
- function inspect(i){mode=i;if(engineG)engineG.visible=(i===2||view===8);choose(levels,i);pressed($('aero'),i!==0);$('aero').dataset.hint=['X-ray','Mechanical','Show body'][i];const b=$('badge');b.hidden=!(i&&!flow);if(i&&!flow)b.innerHTML=`<b>${i===1?'X-ray':'Mechanical'}</b>`+(i===2?['Coil springs','Arms','Dampers'].map((n,k)=>`<span><i style="background:${['#00b5d9','#f47a18','#00b47e'][k]}"></i>${n}</span>`).join(''):'');
+ function inspect(i){mode=i;if(engineG)engineG.visible=(i===2||view===8);if(radG)radG.visible=engineG.visible;choose(levels,i);pressed($('aero'),i!==0);$('aero').dataset.hint=['X-ray','Mechanical','Show body'][i];const b=$('badge');b.hidden=!(i&&!flow);if(i&&!flow)b.innerHTML=`<b>${i===1?'X-ray':'Mechanical'}</b>`+(i===2?['Coil springs','Arms','Dampers'].map((n,k)=>`<span><i style="background:${['#00b5d9','#f47a18','#00b47e'][k]}"></i>${n}</span>`).join(''):'');
    for(const [p,m] of parts){const skin=shellRe.test(p.name);const gh=i===1?skin:i===2?(skin||glassRe.test(p.name)):false;p.material=gh?ghost:m;if('wireframe' in m)m.wireframe=wire}
    suspRoot.traverse(p=>{if(!p.isMesh)return;const tag=p.userData.susp;if(tag&&i===2){p.material=tints[tag]}else if(p.userData.origMat){p.material=p.userData.origMat}if(p.material&&'wireframe' in p.material)p.material.wireframe=wire});
    ghost.wireframe=wire;draw()}
@@ -174,7 +227,7 @@ async function launch(){
  const dirs=[[-6.01,2.13,6.5],[0,.25,8],[5.72,2.68,6.1],[0,9,.001],[-.58,.25,2.5],[0,-9,.001],[-8,.35,0],[-.5,2.2,3.4],[-3.7,2.5,2.1]];
  const wheelFL=cornersV.find(k=>k.w.key==='FL')||cornersV[0];
  const wheelFR=cornersV.find(k=>k.w.key==='FR')||cornersV[0];
- function frame(i,instant=false){orbit(false);view=i;choose(views,i);inspect(i===8?2:mode);let w=innerWidth,h=innerHeight,low=(isSmall()?document.querySelector('.tools'):document.querySelector('.dock')).getBoundingClientRect().top,high=document.querySelector('.top').getBoundingClientRect().bottom;let avail=Math.max(100,low-high),offset=(high+low-h)*.5;camera.setViewOffset(w,h,0,-offset,w,h);
+ function frame(i,instant=false){orbit(false);const wasBay=view===8;view=i;choose(views,i);inspect(i===8?2:(wasBay?0:mode));let w=innerWidth,h=innerHeight,low=(isSmall()?document.querySelector('.tools'):document.querySelector('.dock')).getBoundingClientRect().top,high=document.querySelector('.top').getBoundingClientRect().bottom;let avail=Math.max(100,low-high),offset=(high+low-h)*.5;camera.setViewOffset(w,h,0,-offset,w,h);
  const dest=i===7?new T.Vector3(centre.x*.4,.9,0):i===8?engineC.clone():i===4?wheelFL.c.clone():i===6?new T.Vector3(bbox.min.x+.35,.5,0):centre.clone();
  let dir=new T.Vector3(...dirs[i]).normalize();const yy=new T.Vector3(0,1,0),xx=new T.Vector3().crossVectors(dir,yy).normalize();yy.crossVectors(xx,dir);let dist=0;
  const bw=w*(isSmall()?.93:.872),bh=avail*(isSmall()?.93:.966),foc=.5*h/Math.tan(T.MathUtils.degToRad(camera.fov*.5));
@@ -193,6 +246,7 @@ async function launch(){
   if(moved){pose();draw()}
   if(flow&&!paused){streams(dt);draw()}
   if(spin){roll=(roll+dt*2.65)%(Math.PI*188);steer();draw()}
+  if(radFan&&engineG.visible)radFan.rotation.z-=dt*24;
   if(move)travel(Math.max(0,Math.min(1,(t-move.t)/560)));else if(ctl.autoRotate)ctl.update(dt);
   requestAnimationFrame(tick)}
  let pending=0,back;
@@ -201,6 +255,6 @@ async function launch(){
  addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden)modal();else{rig(false);}return}if(!$('modal').hidden||e.target.tagName==='INPUT')return;let k=e.key.toLowerCase();if(k==='f'&&!e.repeat)$('flow').click();if(/^[1-9]$/.test(e.key))frame(+e.key-1);if(e.key.startsWith('Arrow')){e.preventDefault();orbit(false);move=null;let v=new T.Spherical().setFromVector3(camera.position.clone().sub(ctl.target));v.theta+=e.key==='ArrowRight'?.13:e.key==='ArrowLeft'?-.13:0;v.phi+=e.key==='ArrowDown'?.09:e.key==='ArrowUp'?-.09:0;camera.position.setFromSpherical(v.makeSafe()).add(ctl.target);ctl.update();choose(views,-1)}});
  if(navigator.maxTouchPoints)$('tip').textContent='Drag to orbit · Pinch to zoom';
  paint(finish);inspect(0);document.body.classList.add('ready');requestAnimationFrame(tick);
- window.__studio={car,wrap,bodyG,panels,stew,cornersV,suspRoot,frame,setAngle,setSpin,inspect,airflow,bbox,lamps,paintMats,CFG,get,lines,tracks,parts};
+ window.__studio={car,wrap,bodyG,panels,stew,cornersV,suspRoot,frame,setAngle,setSpin,inspect,airflow,bbox,lamps,paintMats,CFG,get,lines,tracks,parts,engineG,radG};
 }
 launch().catch(e=>{console.error(e);document.body.classList.add('offline');$('message').textContent='Open in a browser with WebGL 2 enabled for interactive 3D.'})

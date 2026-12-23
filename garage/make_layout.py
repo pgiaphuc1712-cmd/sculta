@@ -48,7 +48,8 @@ CARS = {
    ],
    cfg=dict(glbName='Tidewater-63.glb', wrapY=-1.5707963267948966, deckLabel='Deck',
      corners=corners_tw(), doorKeys=[],
-     panels=[], engine=dict(c=[0, .42, 1.38], ry=-1.5707963267948966, s=.85),     vents=[dict(c=[.982, .66, -1.72], ry=1.8707963267948966, w=.30, h=.15),
+     panels=[], engine=dict(c=[0, .42, 1.38], ry=-1.5707963267948966, s=.85, hoseEnd=.72),
+     radiator=dict(c=[0, .33, 2.02], ry=0, rx=-.15, w=1.06, h=.34),     vents=[dict(c=[.982, .66, -1.72], ry=1.8707963267948966, w=.30, h=.15),
             dict(c=[-.982, .66, -1.72], ry=-1.8707963267948966, w=.30, h=.15)],
      paintMats=['Paint_Tidewater_Clearcoat'], lamps=['Light_White', 'Light_Red'],
      shellRe='^(InnerStructure|FrontBumper|RearBumper|Fender_|Door_|DoorGlass|QuarterGlass|Hood|DeckLid|Roof|Windshield|RearWindow|CowlPanel|QuarterPanel|SideSill|SideSkirt|FrontSplitter|Spoiler|MirrorSail|Mirror_Housing|Grille_|LowerIntake|NoseBand|TailBand|Taillight_|Headlight_|RainLight|BPillarTrim|Diffuser_|Undertray|SplitterRiser|SplitterRod)',
@@ -78,10 +79,11 @@ CARS = {
    ],
    cfg=dict(glbName='Tamarack-62.glb', wrapY=3.141592653589793, deckLabel='Deck',
      corners=corners_ta(), doorKeys=[],
-     panels=[], engine=dict(c=[1.62, .40, 0], ry=0, s=.82),     vents=[dict(c=[-1.90, .70, -.978], ry=3.221592653589793, w=.32, h=.17),
+     panels=[], engine=dict(c=[1.62, .40, 0], ry=0, s=.82, hoseEnd=.58),
+     radiator=dict(c=[2.08, .31, 0], ry=1.5707963267948966, w=1.20, h=.32),     vents=[dict(c=[-1.90, .70, -.978], ry=3.221592653589793, w=.32, h=.17),
             dict(c=[-1.90, .70, .978], ry=-0.08, w=.32, h=.17)],
      paintMats=['Paint_Livery', 'Paint_Black_Satin'], lamps=['LED_White', 'LED_Red'],
-     shellRe='^(Body_Side|Front_Bumper|Rear_Bumper|Front_Fender|Door_L|Door_R|Door_Glass|Door_Cards|Quarter_Glass|Hood|Deck_Lid|Roof|Windshield|Rear_Window|Cowl|Splitter|Spoiler|Grille_|Brake_Duct|Mirror_|Window_Channel|Windshield_Banner|Side_Skirt|Diffuser|Headlight_|Taillight_|Tail_Plate|Rain_Light|Antenna|Fuel_Flap|Rear_Valance)',
+     shellRe='^(Body_Side|Radiator|Arch_Liner|Gap_Seals|Front_Bulkhead|Rear_Bulkhead|Front_Bumper|Rear_Bumper|Front_Fender|Door_L|Door_R|Door_Glass|Door_Cards|Quarter_Glass|Hood|Deck_Lid|Roof|Windshield|Rear_Window|Cowl|Splitter|Spoiler|Grille_|Brake_Duct|Mirror_|Window_Channel|Windshield_Banner|Side_Skirt|Diffuser|Headlight_|Taillight_|Tail_Plate|Rain_Light|Antenna|Fuel_Flap|Rear_Valance)',
      glassRe='Glass|Windshield|Rear_Window',
      flowNames=['Grille', 'Extractors', 'Brakes', 'Sides', 'Floor'],
      flowCols=['#0474ff', '#00ac62', '#ff9600', '#e62e41', '#8a5cf6']),
@@ -142,12 +144,18 @@ def build(key, out):
     assert 'Regalia Teal' not in s, 'regalia swatches remained'
     assert s.count('class="swatch"') == len(C['swatches']), ('swatch count', s.count('class="swatch"'), len(C['swatches']))
     assert s.count('data-color') == len(C['swatches']) - 1, 'swatch data-color missing'
+    # specs figure: drawn side elevation (inline SVG traced from geometry)
+    _svgf = Path(f"examples/{'tidewater-63-studio' if key == 'tw' else 'tamarack-62-studio'}/viewer/side_elevation.svg")
+    if _svgf.exists():
+        s2 = re.sub(r'<div class="fig"><img alt="(?:Regalia )?orthographic elevation" src="ART"><div class="base">[^<]*</div></div>', '<div class="fig">' + _svgf.read_text() + '</div>', s, count=1)
+        assert s2 != s, 'fig elevation not replaced'
+        s = s2
     # paint label default
     s = rep(s, '<span id="paintlabel" class="value" aria-live="polite">Signature two-tone</span>',
             f'<span id="paintlabel" class="value" aria-live="polite">{C["swatches"][-1][0].split(" ·")[0]}</span>')
     # specs modal
-    s = rep(s, 'alt="Regalia orthographic elevation"', 'alt="Orthographic elevation"')
-    s = rep(s, '<div class="base">3,267 mm wheelbase</div>', f'<div class="base">{C["wb"]}</div>')
+    s = rep(s, 'alt="Regalia orthographic elevation"', 'alt="Orthographic elevation"', 1, False)  # fig may already be SVG
+    s = rep(s, '<div class="base">3,267 mm wheelbase</div>', f'<div class="base">{C["wb"]}</div>', 1, False)
     s = rep(s, '<dt class="caps">Length</dt><dd>5,295 <small>mm</small></dd>', f'<dt class="caps">Length</dt><dd>{C["L"]} <small>mm</small></dd>')
     s = rep(s, '<dt class="caps">Width¹</dt><dd>2,044 <small>mm</small></dd>', f'<dt class="caps">Width</dt><dd>{C["W"]} <small>mm</small></dd>')
     s = rep(s, '<dt class="caps">Height</dt><dd>1,531 <small>mm</small></dd>', f'<dt class="caps">Height</dt><dd>{C["H"]} <small>mm</small></dd>')
