@@ -35,8 +35,8 @@ CARS = {
    canvas='Interactive 3D Tidewater 63 race car. Drag to rotate, scroll or pinch to zoom. Arrow keys orbit. Press 1 to 9 to change camera.',
    wb='2,790 mm wheelbase', L='4,639', W='2,009', H='1,302',
    systems='Tidewater · Systems',
-   desc='<strong>Tidewater 63</strong> — works GT racer in teal and ivory with copper road wheels: full roll cage, front splitter, rear wing, twin hood extractors, fender louvres and brake ducts. Opening hood, decklid and doors; air suspension with modelled arms, dampers and bellows on every corner.',
-   keys='H opens the hood · B the decklid · P opens the panels menu (both doors — or click any door) · D toggles all doors · L cycles air-suspension height · F shows airflow · Arrow keys orbit · Keys 1–9 jump between cameras.',
+   desc='<strong>Tidewater 63</strong> — works GT racer in teal and ivory with copper road wheels: full roll cage, front splitter, rear wing, twin hood extractors, fender louvres and brake ducts. Fixed bodywork throughout — oval-track racer with no opening panels. Modelled V8 engine revealed by the Bay view or Mechanical inspection; coilover suspension with modelled arms and dampers on every corner.',
+   keys='F shows airflow · Key 9 (Bay) or the Mechanical inspection mode reveals the V8 engine · Arrow keys orbit · Keys 1–9 jump between cameras.',
    dl='Download Tidewater-63 · GLB ↓',
    swatches=[
      ('Silver Mist', '0xe9edf2', '#eef1f4', '#c3ccd4', '#7d8894'),
@@ -47,17 +47,11 @@ CARS = {
      ('Tidewater Teal · Works livery', None, '#2e7f78', '#0d4f4a', '#062b29'),
    ],
    cfg=dict(glbName='Tidewater-63.glb', wrapY=-1.5707963267948966, deckLabel='Deck',
-     corners=corners_tw(), doorKeys=['FR', 'FL'],
-     panels=[
-       dict(key='FL', parts=['Door_L', 'DoorGlass_L', 'DoorHandle_Bezel_L', 'DoorHandle_Paddle_L'], hinge=[.82, .55, .605], axis='y', deg=-55),
-       dict(key='FR', parts=['Door_R', 'DoorGlass_R', 'DoorHandle_Bezel_R', 'DoorHandle_Paddle_R'], hinge=[-.82, .55, .605], axis='y', deg=55),
-       dict(key='hood', parts=['Hood', 'HoodOutlet_Mesh_L', 'HoodOutlet_Mesh_R', 'HoodOutlet_Tray_L', 'HoodOutlet_Tray_R', 'HoodPins_L', 'HoodPins_R'], hinge=[0, .78, .668], axis='x', deg=-40),
-       dict(key='deck', parts=['DeckLid', 'Spoiler_Blade', 'Spoiler_EndFence_L', 'Spoiler_EndFence_R', 'Spoiler_Gussets'], hinge=[0, .88, -1.706], axis='x', deg=38),
-     ],
-     vents=[dict(c=[.982, .66, -1.72], ry=1.8707963267948966, w=.30, h=.15),
+     corners=corners_tw(), doorKeys=[],
+     panels=[], engine=dict(c=[0, .42, 1.38], ry=-1.5707963267948966, s=.85),     vents=[dict(c=[.982, .66, -1.72], ry=1.8707963267948966, w=.30, h=.15),
             dict(c=[-.982, .66, -1.72], ry=-1.8707963267948966, w=.30, h=.15)],
      paintMats=['Paint_Tidewater_Clearcoat'], lamps=['Light_White', 'Light_Red'],
-     shellRe='^(FrontBumper|RearBumper|Fender_|Door_|DoorGlass|QuarterGlass|Hood|DeckLid|Roof|Windshield|RearWindow|CowlPanel|QuarterPanel|SideSill|SideSkirt|FrontSplitter|Spoiler|MirrorSail|Mirror_Housing|Grille_|LowerIntake|NoseBand|TailBand|Taillight_|Headlight_|RainLight|BPillarTrim|Diffuser_|Undertray|SplitterRiser|SplitterRod)',
+     shellRe='^(InnerStructure|FrontBumper|RearBumper|Fender_|Door_|DoorGlass|QuarterGlass|Hood|DeckLid|Roof|Windshield|RearWindow|CowlPanel|QuarterPanel|SideSill|SideSkirt|FrontSplitter|Spoiler|MirrorSail|Mirror_Housing|Grille_|LowerIntake|NoseBand|TailBand|Taillight_|Headlight_|RainLight|BPillarTrim|Diffuser_|Undertray|SplitterRiser|SplitterRod)',
      glassRe='Glass|Windshield|RearWindow',
      flowNames=['Grille', 'Extractors', 'Brakes', 'Sides', 'Floor'],
      flowCols=['#0474ff', '#00ac62', '#ff9600', '#e62e41', '#8a5cf6']),
@@ -71,8 +65,8 @@ CARS = {
    canvas='Interactive 3D Tamarack 62 race car. Drag to rotate, scroll or pinch to zoom. Arrow keys orbit. Press 1 to 9 to change camera.',
    wb='2,794 mm wheelbase', L='4,897', W='2,102', H='1,283',
    systems='Tamarack · Systems',
-   desc='<strong>Tamarack 62</strong> — fendered GT racer in racing green and ivory: louvered hood over a front radiator, full cage, splitter, ducktail spoiler and quad exhausts. Opening hood, decklid and doors; air suspension with modelled arms, dampers and bellows on every corner.',
-   keys='H opens the hood · B the decklid · P opens the panels menu (both doors — or click any door) · D toggles all doors · L cycles air-suspension height · F shows airflow · Arrow keys orbit · Keys 1–9 jump between cameras.',
+   desc='<strong>Tamarack 62</strong> — fendered GT racer in racing green and ivory: louvered hood over a front radiator, full cage, splitter, ducktail spoiler and quad exhausts. Fixed bodywork throughout — oval-track racer with no opening panels. Modelled V8 engine revealed by the Bay view or Mechanical inspection; coilover suspension with modelled arms and dampers on every corner.',
+   keys='F shows airflow · Key 9 (Bay) or the Mechanical inspection mode reveals the V8 engine · Arrow keys orbit · Keys 1–9 jump between cameras.',
    dl='Download Tamarack-62 · GLB ↓',
    swatches=[
      ('Graphite', '0x3a4149', '#565e68', '#2b2f36', '#101318'),
@@ -83,14 +77,8 @@ CARS = {
      ('Tamarack Green · Works livery', None, '#2e6b4f', '#123c28', '#081f13'),
    ],
    cfg=dict(glbName='Tamarack-62.glb', wrapY=3.141592653589793, deckLabel='Deck',
-     corners=corners_ta(), doorKeys=['FR', 'FL'],
-     panels=[
-       dict(key='FL', parts=['Door_L', 'Door_Glass_L', 'Door_Handle_L'], hinge=[.671, .6, -.85], axis='y', deg=-55),
-       dict(key='FR', parts=['Door_R', 'Door_Glass_R', 'Door_Handle_R'], hinge=[.671, .6, .85], axis='y', deg=55),
-       dict(key='hood', parts=['Hood', 'Hood_Louvres', 'Hood_Vent_Tray', 'Hood_Pins'], hinge=[.81, .8, 0], axis='z', deg=40),
-       dict(key='deck', parts=['Deck_Lid'], hinge=[-1.718, .95, 0], axis='z', deg=-38),
-     ],
-     vents=[dict(c=[-1.90, .70, -.978], ry=3.221592653589793, w=.32, h=.17),
+     corners=corners_ta(), doorKeys=[],
+     panels=[], engine=dict(c=[1.62, .40, 0], ry=0, s=.82),     vents=[dict(c=[-1.90, .70, -.978], ry=3.221592653589793, w=.32, h=.17),
             dict(c=[-1.90, .70, .978], ry=-0.08, w=.32, h=.17)],
      paintMats=['Paint_Livery', 'Paint_Black_Satin'], lamps=['LED_White', 'LED_Red'],
      shellRe='^(Body_Side|Front_Bumper|Rear_Bumper|Front_Fender|Door_L|Door_R|Door_Glass|Door_Cards|Quarter_Glass|Hood|Deck_Lid|Roof|Windshield|Rear_Window|Cowl|Splitter|Spoiler|Grille_|Brake_Duct|Mirror_|Window_Channel|Windshield_Banner|Side_Skirt|Diffuser|Headlight_|Taillight_|Tail_Plate|Rain_Light|Antenna|Fuel_Flap|Rear_Valance)',
@@ -132,6 +120,17 @@ def build(key, out):
     s = re.sub(r'<button id="suite" class="tool".*?</button>', '', s, count=1)
     # remove suite panel section
     s = re.sub(r'<section id="suitePanel".*?</section>', '', s, count=1)
+    # oval racer: fixed bodywork — no panel buttons, no ride-height controls
+    for bid in ('hood', 'boot', 'access', 'lift'):
+        s2 = re.sub(r'<button[^>]*id="%s"[^>]*>.*?</button>' % bid, '', s, count=1, flags=re.S)
+        assert s2 != s, 'button not removed: ' + bid
+        s = s2
+    s2 = re.sub(r'<div id="panels"[^>]*>.*?</div>', '', s, count=1, flags=re.S)
+    assert s2 != s, 'panels bar not removed'
+    s = s2
+    s2 = re.sub(r'<div class="rigLine">Ride height.*?</div><div class="smalltools" id="heights">.*?</div>', '', s, count=1, flags=re.S)
+    assert s2 != s, 'heights block not removed'
+    s = s2
     # remove 10th preset (Engine)
     s = rep(s, '<button class="preset" aria-pressed="false">Engine</button>', '')
     # swatches
@@ -163,6 +162,8 @@ def build(key, out):
     cfg_js = json.dumps(C['cfg'], separators=(',', ':'))
     s = rep(s, '</head>', f'<script>window.CAR_CFG={cfg_js}</script></head>')
     assert 'Regalia' not in s, 'residual Regalia branding in layout'
+    for gone in ('id="hood"', 'id="boot"', 'id="access"', 'id="lift"', 'id="heights"', 'id="panels"', 'air suspension', 'Air suspension'):
+        assert gone not in s, 'residual fixed-body violation: ' + gone
     Path(out).write_text(s)
     print('built', out, len(s))
 
