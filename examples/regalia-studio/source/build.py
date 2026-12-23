@@ -80,15 +80,16 @@ mat(HIDE, (.43, .345, .245), 0, .56, two=True); mat(DARKHIDE, (.014, .034, .038)
 ENGINE, ENGCOV, AMBIENT = '25 | engine alloy', '26 | engine cover', '24 | ambient light'
 mat(ENGINE, (.40, .41, .43), 1., .38, two=True); mat(ENGCOV, (.045, .050, .055), .55, .42, two=True); mat(AMBIENT, (.02, .02, .02), 0., .4, emit=(1., .72, .38), power=0.)
 DISPLAY = '27 | rear display'; mat(DISPLAY, (.010, .020, .030), .1, .25, 1., emit=(.55, .75, .80), power=.7)
+STEEL = '28 | suspension steel'; mat(STEEL, (.30, .31, .33), .9, .42, two=True)
 
 # ================================================================= scene graph
-root = G.node('Regalia'); side_n = {'R': G.node('Side_Right', parent=root), 'L': G.node('Side_Left', parent=root, scale=[1, 1, -1])}; centre = G.node('Centreline', parent=root); cabin = G.node('Cabin', parent=root)
+root = G.node('Regalia'); sprung = G.node('SprungBody', parent=root); side_n = {'R': G.node('Side_Right', parent=sprung), 'L': G.node('Side_Left', parent=sprung, scale=[1, 1, -1])}; centre = G.node('Centreline', parent=sprung); cabin = G.node('Cabin', parent=sprung)
 HOODX = float(tx(488)); _hp = S.cast(np.array([[HOODX, 0., 1.75]]), -Z, 0, 1.2)[0]; HOOD = np.array([HOODX, 0., float(_hp[2])-.015])
 HINGE = dict(doorF=np.array([float(sx(499)), .945, .55]), doorR=np.array([float(sx(1040)), .950, .55]), hood=HOOD); BOOT = np.array([1.985, 0, 1.020]); nodes = {}
 for s_ in 'RL':
     for d, k in (('doorF', 'F'), ('doorR', 'R')): nodes[d, s_] = G.node(f'Door_{k}{s_}', t=HINGE[d], parent=side_n[s_])
-nodes['boot'] = G.node('Boot', t=BOOT, parent=root); bl = {'R': nodes['boot'], 'L': G.node('Boot_Left', parent=nodes['boot'], scale=[1, 1, -1])}
-nodes['hood'] = G.node('Hood', t=HOOD, parent=root); nodes['hoodL'] = G.node('Hood_Left', parent=nodes['hood'], scale=[1, 1, -1]); count = [0, 0]; EXEC = {}
+nodes['boot'] = G.node('Boot', t=BOOT, parent=sprung); bl = {'R': nodes['boot'], 'L': G.node('Boot_Left', parent=nodes['boot'], scale=[1, 1, -1])}
+nodes['hood'] = G.node('Hood', t=HOOD, parent=sprung); nodes['hoodL'] = G.node('Hood_Left', parent=nodes['hood'], scale=[1, 1, -1]); count = [0, 0]; EXEC = {}
 def add(name, material, m, group='body', both=True):
     """Place a part. both=True mirrors it to the left-hand side as well."""
     v, n, t = m
@@ -358,8 +359,43 @@ s_ = (g == 'boot') & flush; v, n, t = P.sub(V-N*.022, T[s_], N); add('Skin_boot_
 s_ = (g == 'hood') & flush; v, n, t = P.sub(V-N*.022, T[s_], N); add('Skin_hood_liner', SATIN, (v, n, t), 'hood')
 log('cabin')
 
+
+# ================================================================= air suspension (Strata-style linkage)
+def _tube(a, b, r, n=10): return tube([np.asarray(a, float), np.asarray(b, float)], r, n)
+_BEL = [(.030, 0.), (.046, .012), (.052, .026), (.040, .040), (.052, .054), (.040, .068), (.052, .082), (.040, .096), (.052, .110), (.040, .124), (.052, .138), (.046, .152), (.030, .164)]
+def _link_parts(kind, L):
+    """Pivot-local geometry: mount at origin, ball joint at (0, L, 0), +Y along the arm."""
+    if kind == 'arm':
+        return [('Wishbone', STEEL, join(_tube((-.17, 0, 0), (0, L, 0), .0155, 8), _tube((.17, 0, 0), (0, L, 0), .0155, 8))),
+                ('Brace', STEEL, _tube((-.075, L*.56, 0), (.075, L*.56, 0), .009, 8))]
+    Lb = L*.46; bel = move(lathe([(r, y*Lb/.164) for r, y in _BEL], 28), (0, L*.32, 0))
+    return [('Damper_body', GLOSS, _tube((0, 0, 0), (0, L*.36, 0), .027, 14)),
+            ('Piston_rod', BRIGHT, _tube((0, L*.30, 0), (0, L, 0), .011, 10)),
+            ('AIR_bellows', RUBBER, bel),
+            ('Collar_low', STEEL, move(lathe([(.049, 0.), (.049, .018)], 20), (0, L*.32-.009, 0))),
+            ('Collar_top', STEEL, move(lathe([(.049, 0.), (.049, .018)], 20), (0, L*.32+Lb-.009, 0))),
+            ('Yoke_arm', STEEL, _tube((-.055, L, 0), (.055, L, 0), .013, 8)),
+            ('Yoke_base', STEEL, _tube((-.05, 0, 0), (.05, 0, 0), .013, 8))]
+RIDE_LINKS = []
+for xi, axle in enumerate(WHEEL_X):
+    for s_, sg in (('R', 1), ('L', -1)):
+        tag = f"{'F' if xi == 0 else 'R'}{s_}"
+        i_ = G.mesh(f'Spindle_{tag}', *_tube((axle, sg*.70, WHEEL_Z), (axle, sg*.855, WHEEL_Z), .027, 12), STEEL); G.node(f'Spindle_{tag}', i_, parent=root); count[0] += 1
+        i_ = G.mesh(f'Upright_{tag}', *box((axle, sg*.712, .465), (.034, .017, .145)), STEEL); G.node(f'Upright_{tag}', i_, parent=root); count[0] += 1
+        for kind, lname, M, B in [('arm', 'Lower', (axle, sg*.44, .44), (axle, sg*.70, .35)),
+                                  ('arm', 'Upper', (axle, sg*.46, .68), (axle, sg*.70, .60)),
+                                  ('damper', 'Damper', (axle, sg*.56, .84 if xi == 0 else .88), (axle, sg*.64, .371))]:
+            M, B = np.array(M, float), np.array(B, float); L0 = float(np.linalg.norm(B-M)); A0 = B-M
+            th0 = float(np.degrees(np.arctan2(A0[2], A0[1])))
+            piv = G.node(f'{lname}_{tag}', t=M, parent=root, rot=[0., 0., 0., 1.])  # rotation set below via _q (defined in clips section? no - placeholder replaced)
+            RIDE_LINKS.append((piv, M, B, L0, th0))
+            for nm, mt, geo in _link_parts(kind, L0):
+                gi = G.mesh(f'{nm}_{tag}', *geo, mt); G.node(f'{nm}_{tag}', gi, parent=piv); count[0] += 1; count[1] += len(geo[2])
+log('air suspension')
+
 # ================================================================= clips and output
 q = lambda ax, deg: [*(np.sin(np.radians(deg)/2)*np.array(ax)), float(np.cos(np.radians(deg)/2))]; tt = np.linspace(0, 1.6, 25); e = tt/1.6; e = e*e*(3-2*e)
+for piv, M, B, L0, th0 in RIDE_LINKS: G.nodes[piv]['rotation'] = q((1, 0, 0), th0)
 G.animate('Doors', [(nodes[d, s_], 'rotation', [q((0, 1, 0), -a*k) for k in e]) for d, a in (('doorF', -60), ('doorR', 62)) for s_ in 'RL'], tt); G.animate('Boot', [(nodes['boot'], 'rotation', [q((0, 0, 1), 58*k) for k in e])], tt)
 G.animate('Hood', [(nodes['hood'], 'rotation', [q((0, 0, 1), -42*k) for k in e])], tt)
 EX = [(EXEC[f'recline_{nm}'], 'rotation', [q((0, 0, 1), -14*k) for k in e]) for nm in ('RL', 'RR')]
@@ -367,5 +403,12 @@ EX += [(EXEC[f'footrest_{nm}'], 'rotation', [q((0, 0, 1), -65*k) for k in e]) fo
 EX += [(EXEC[f'table_{nm}'], 'rotation', [q((0, 0, 1), -85*k) for k in e]) for nm in ('FL', 'FR')]
 EX += [(EXEC[f'display_{nm}'], 'rotation', [q((0, 0, 1), -18*k) for k in e]) for nm in ('FL', 'FR')]
 G.animate('Executive', EX, tt)
+RIDE_H = [0., .045, 0., -.035, 0.]; RK = [(sprung, 'translation', [[0., h, 0.] for h in RIDE_H])]
+for piv, M, B, L0, th0 in RIDE_LINKS:
+    T_, R_, S_ = [], [], []
+    for h in RIDE_H:
+        Mh = M+np.array([0., 0., h]); A = B-Mh; T_.append([float(Mh[0]), float(Mh[2]), float(-Mh[1])]); R_.append(q((1, 0, 0), float(np.degrees(np.arctan2(A[2], A[1]))))); S_.append([1., 1., float(np.linalg.norm(A))/L0])
+    RK += [(piv, 'translation', T_), (piv, 'rotation', R_), (piv, 'scale', S_)]
+G.animate('Ride', RK, [0., 1., 2., 3., 4.])
 bb = [V.min(0), V.max(0)]; G.save(OUT, dict(source='Regalia Blueprints: side, front, plan, rear and two perspective sheets', scale='overall length set to 5.300 m; sheets carry no dimension values', length_m=round(float(bb[1][0]-bb[0][0]), 3), width_m=round(2*float(bb[1][1]), 3), height_m=round(float(bb[1][2]), 3)))
 import os; log('saved', OUT, f'{os.path.getsize(OUT)/1e6:.1f} MB', count[0], 'unique parts', count[1], 'triangles drawn'); print('L', bb[1][0]-bb[0][0], 'W', 2*bb[1][1], 'H', bb[1][2], 'WB', WHEEL_X[1]-WHEEL_X[0])

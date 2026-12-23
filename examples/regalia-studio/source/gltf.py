@@ -24,11 +24,12 @@ class GLB:
                  indices=s._acc(t.reshape(-1).astype(it[0]), it[1], 'SCALAR', 34963), material=s.mi[mat])
         if uv is not None: p['attributes']['TEXCOORD_0'] = s._acc(np.asarray(uv, '<f4'), 5126, 'VEC2', 34962)
         s.meshes.append(dict(name=name, primitives=[p])); return len(s.meshes)-1
-    def node(s, name, mesh=None, t=None, parent=None, scale=None):
+    def node(s, name, mesh=None, t=None, parent=None, scale=None, rot=None):
         d = dict(name=name)
         if mesh is not None: d['mesh'] = mesh
         if t is not None: d['translation'] = [float(c) for c in yup(np.array(t))]
         if scale is not None: d['scale'] = scale
+        if rot is not None: d['rotation'] = [float(c) for c in rot]
         s.nodes.append(d); i = len(s.nodes)-1
         if parent is not None: s.nodes[parent].setdefault('children', []).append(i)
         return i
