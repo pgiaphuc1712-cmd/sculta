@@ -25,6 +25,7 @@ step, no network.
 | SPACE | Handbrake (hold through a corner to drift) |
 | C | Camera: Chase · Near · Hood |
 | L | Headlights |
+| T | Time of day: Day · Golden · Dusk · Night |
 | R | Recover to nearest road |
 | G / TAB | Garage (swap car) |
 | 1–4 | Select car in garage |

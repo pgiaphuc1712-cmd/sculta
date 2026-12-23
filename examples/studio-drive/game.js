@@ -2,7 +2,7 @@
 // Arcade-dynamic vehicle model (world-space velocity decomposed per frame),
 // terrain following, chase/near/hood cameras, ring-road traffic, garage.
 import * as THREE from 'three';
-import { buildWorld, updateWorld, heightAt, nearestRoad, colliders, ringPath, miniLines, CITY_RECT, SUN_DIR } from './world.js';
+import { buildWorld, updateWorld, heightAt, nearestRoad, colliders, ringPath, miniLines, CITY_RECT } from './world.js';
 import { CARS, loadCar, cloneTraffic } from './cars.js';
 
 const $ = id => document.getElementById(id);
@@ -35,7 +35,114 @@ sun.shadow.camera.near = 20; sun.shadow.camera.far = 420;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
 scene.add(sun, sun.target);
 
-buildWorld(scene);
+const W = buildWorld(scene, renderer.capabilities.getMaxAnisotropy());
+
+// image-based lighting: PMREM environment generated from a miniature sky
+// (gives paint/glass/metal their real reflections)
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const envSky = new THREE.Mesh(new THREE.SphereGeometry(60, 24, 14), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    uniforms: {
+      topColor: { value: new THREE.Color('#2f6ab8') }, horizonColor: { value: new THREE.Color('#cfe4ee') },
+      sunColor: { value: new THREE.Color('#fff2d8') }, sunGlow: { value: 1.0 },
+      sunDir: { value: new THREE.Vector3(-0.52, 0.66, 0.34).normalize() },
+    },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `varying vec3 vP; uniform vec3 sunDir; uniform vec3 topColor; uniform vec3 horizonColor; uniform vec3 sunColor; uniform float sunGlow;
+      void main(){ vec3 d = normalize(vP); float h = clamp(d.y, -0.05, 1.0);
+        vec3 col = mix(horizonColor, topColor, smoothstep(0.02, 0.5, h));
+        float s2 = max(dot(d, sunDir), 0.0);
+        col += sunColor * (pow(s2, 220.0) * 1.6 + pow(s2, 7.0) * 0.14) * sunGlow;
+        gl_FragColor = vec4(col, 1.0); }`,
+  }));
+  envScene.add(envSky);
+  const envGround = new THREE.Mesh(new THREE.CircleGeometry(90, 24), new THREE.MeshBasicMaterial({ color: '#5f7a4a' }));
+  envGround.rotation.x = -Math.PI / 2; envGround.position.y = -2;
+  envScene.add(envGround);
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+  scene.environmentIntensity = 0.5;
+  pmrem.dispose();
+}
+
+// ---------- time of day (presets, smoothly cross-faded) ----------
+const TOD = [
+  { name: 'Day',    el: 42, az: 303, sunCol: '#fff2d8', sunInt: 2.7, sunGlow: 1.0, hemiInt: 0.95, hemiSky: '#cfe6ff', hemiGnd: '#9a8f74',
+    fogCol: '#d8e7ef', fogNear: 220, fogFar: 1750, top: '#2f6ab8', hor: '#cfe4ee', exposure: 1.06, streetEm: 0.7, winEm: 0.0, envInt: 0.5, night: 0, cloud: '#ffffff' },
+  { name: 'Golden', el: 11, az: 268, sunCol: '#ffb066', sunInt: 2.3, sunGlow: 1.25, hemiInt: 0.55, hemiSky: '#b8c8e8', hemiGnd: '#8a7a5e',
+    fogCol: '#eac9a2', fogNear: 160, fogFar: 1250, top: '#3a5a9e', hor: '#f6c98a', exposure: 1.08, streetEm: 1.3, winEm: 0.35, envInt: 0.42, night: 0.15, cloud: '#ffd7a8' },
+  { name: 'Dusk',   el: 2,  az: 276, sunCol: '#ff7a3c', sunInt: 0.9, sunGlow: 1.3, hemiInt: 0.36, hemiSky: '#5a6a9e', hemiGnd: '#4a4238',
+    fogCol: '#8a6468', fogNear: 110, fogFar: 900, top: '#1d2f66', hor: '#e07a4d', exposure: 1.0, streetEm: 2.2, winEm: 0.9, envInt: 0.25, night: 0.55, cloud: '#9a6a66' },
+  { name: 'Night',  el: 35, az: 60,  sunCol: '#9db8e8', sunInt: 0.35, sunGlow: 0.5, hemiInt: 0.22, hemiSky: '#223350', hemiGnd: '#141a14',
+    fogCol: '#0c1626', fogNear: 80, fogFar: 720, top: '#050a18', hor: '#16233a', exposure: 0.95, streetEm: 2.6, winEm: 1.35, envInt: 0.16, night: 1, cloud: '#2c3a58' },
+];
+let todIdx = 0;
+const curSunDir = new THREE.Vector3(-0.52, 0.66, 0.34).normalize();
+let nightF = 0;
+function todTrack() {
+  const t = TOD[todIdx];
+  return {
+    el: t.el, az: t.az, sunInt: t.sunInt, sunGlow: t.sunGlow, hemiInt: t.hemiInt,
+    fogNear: t.fogNear, fogFar: t.fogFar, exposure: t.exposure, streetEm: t.streetEm,
+    winEm: t.winEm, envInt: t.envInt, night: t.night,
+    sunCol: new THREE.Color(t.sunCol), fogCol: new THREE.Color(t.fogCol),
+    top: new THREE.Color(t.top), hor: new THREE.Color(t.hor),
+    hemiSky: new THREE.Color(t.hemiSky), hemiGnd: new THREE.Color(t.hemiGnd), cloud: new THREE.Color(t.cloud),
+  };
+}
+let todCur = todTrack();
+let todLastLabel = '';
+function applyTod(dt) {
+  const tgt = todTrack();
+  const k = dt > 0 ? 1 - Math.exp(-dt * 1.1) : 1;
+  for (const f of ['el', 'az', 'sunInt', 'sunGlow', 'hemiInt', 'fogNear', 'fogFar', 'exposure', 'streetEm', 'winEm', 'envInt', 'night']) {
+    todCur[f] += (tgt[f] - todCur[f]) * k;
+  }
+  for (const f of ['sunCol', 'fogCol', 'top', 'hor', 'hemiSky', 'hemiGnd', 'cloud']) todCur[f].lerp(tgt[f], k);
+  const el = todCur.el * Math.PI / 180, az = todCur.az * Math.PI / 180;
+  curSunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize();
+  sun.intensity = todCur.sunInt; sun.color.copy(todCur.sunCol);
+  hemi.intensity = todCur.hemiInt; hemi.color.copy(todCur.hemiSky); hemi.groundColor.copy(todCur.hemiGnd);
+  scene.fog.color.copy(todCur.fogCol); scene.fog.near = todCur.fogNear; scene.fog.far = todCur.fogFar;
+  renderer.toneMappingExposure = todCur.exposure;
+  const su = W.skyUniforms;
+  su.topColor.value.copy(todCur.top); su.horizonColor.value.copy(todCur.hor);
+  su.sunColor.value.copy(todCur.sunCol); su.sunGlow.value = todCur.sunGlow;
+  su.sunDir.value.copy(curSunDir);
+  W.lampHeadMat.emissiveIntensity = todCur.streetEm;
+  for (const m of W.facadeMats) m.emissiveIntensity = todCur.winEm;
+  W.starMat.opacity = todCur.night * 0.9;
+  if (W.cloudMats) for (const m of W.cloudMats) m.color.copy(todCur.cloud);
+  if ('environmentIntensity' in scene) scene.environmentIntensity = todCur.envInt;
+  nightF = todCur.night;
+  for (const m of trafficGlowMats) m.opacity = nightF * 0.85;
+  const label = CAMS[camIdx] + ' · ' + TOD[todIdx].name;
+  if (label !== todLastLabel) { todLastLabel = label; $('camName').textContent = label; }
+}
+function cycleTod() {
+  todIdx = (todIdx + 1) % TOD.length;
+  flashMsg(TOD[todIdx].name + ' — press T to change time');
+}
+
+// glow sprite texture (shared) + registry for night-time light glows
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.35, 'rgba(255,255,255,0.42)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+})();
+const trafficGlowMats = [];
+function glowSprite(color, scale) {
+  const m = new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const sp = new THREE.Sprite(m);
+  sp.scale.set(scale, scale, 1);
+  return { sp, m };
+}
 
 // ---------- player state ----------
 const SPAWN = { x: 0, z: 235, heading: 0 };
@@ -67,7 +174,16 @@ function attachHeadlights(def, built) {
   }
   g.visible = false;
   carGroup.add(g);
-  headlights = { group: g, spots, on: false };
+  const frontMats = [];
+  for (const sx of [-0.62, 0.62]) {
+    const fw = glowSprite('#ffe9b0', 1.7);
+    fw.sp.position.set(sx, 0.78, -built.length / 2 - 0.02);
+    g.add(fw.sp); frontMats.push(fw.m);
+  }
+  const rear = glowSprite('#ff2418', 2.4);
+  rear.sp.position.set(0, 0.78, built.length / 2 + 0.08);
+  carGroup.add(rear.sp);
+  headlights = { group: g, spots, on: false, frontMats, rearMat: rear.m };
 }
 
 async function setPlayerCar(def) {
@@ -102,6 +218,10 @@ async function spawnTraffic() {
     const g = new THREE.Group();
     g.rotation.order = 'YXZ';
     g.add(t.group);
+    for (const sx of [-0.62, 0.62]) {
+      const fw = glowSprite('#ffe9b0', 1.5); fw.sp.position.set(sx, 0.72, -t.length / 2 - 0.05); g.add(fw.sp); trafficGlowMats.push(fw.m);
+      const rw = glowSprite('#ff2418', 1.15); rw.sp.position.set(sx, 0.74, t.length / 2 + 0.05); g.add(rw.sp); trafficGlowMats.push(rw.m);
+    }
     scene.add(g);
     traffic.push({ ...plan, group: g, rig: t.rig, dist: 0, len: t.length });
   }
@@ -134,6 +254,7 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   ensureAudio();
   if (e.code === 'KeyC') cycleCamera();
+  if (e.code === 'KeyT') cycleTod();
   if (e.code === 'KeyG' || e.code === 'Tab') { e.preventDefault(); mode === 'drive' ? enterGarage() : exitGarage(); }
   if (e.code === 'KeyR' && mode === 'drive') resetToRoad();
   if (e.code === 'KeyL' && headlights) toggleLights();
@@ -167,7 +288,7 @@ for (const [id, prop] of [['tLeft', 'left'], ['tRight', 'right'], ['tGas', 'gas'
 const _F = new THREE.Vector3(), _R = new THREE.Vector3();
 function physicsStep(dt, inp) {
   const def = P.def, built = P.built;
-  if (!built) return { vF: 0, offroad: false };
+  if (!built) return { vF: 0, vR: 0, offroad: false };
   const sin = Math.sin(P.heading), cos = Math.cos(P.heading);
   _F.set(-sin, 0, -cos); _R.set(cos, 0, -sin);
   let vF = P.vel.dot(_F);
@@ -180,9 +301,16 @@ function physicsStep(dt, inp) {
   const rate = Math.abs(steerTarget) > Math.abs(P.steer) ? 3.4 : 4.2;
   P.steer += clamp(steerTarget - P.steer, -rate * dt, rate * dt);
 
-  // engine / brake / reverse
+  // engine / brake / reverse — discrete gears with a torque cut on upshift
   let aLong = 0;
-  if (inp.throttle) aLong += def.accel0 * Math.pow(Math.max(0, 1 - vF / vmax), 0.7);
+  const kmhAbs = Math.abs(vF) * 3.6;
+  let gearNow = 1;
+  while (gearNow < 6 && kmhAbs > GEAR_BANDS[gearNow]) gearNow++;
+  if (gearNow > (P._gear || 1)) P._cut = 0.14;
+  P._gear = gearNow;
+  if (P._cut > 0) P._cut -= dt;
+  const gearF = [1, 0.95, 0.88, 0.8, 0.7, 0.58][gearNow - 1] * (P._cut > 0 ? 0.12 : 1);
+  if (inp.throttle) aLong += def.accel0 * gearF * Math.pow(Math.max(0, 1 - vF / vmax), 0.7);
   if (inp.brake) {
     if (vF > 0.4) aLong -= def.brake;
     else aLong -= 4.2 * Math.max(0, 1 + vF / 9); // reverse up to ~32 km/h
@@ -221,7 +349,7 @@ function physicsStep(dt, inp) {
   _F.set(-sin2, 0, -cos2); _R.set(cos2, 0, -sin2);
   vF = P.vel.dot(_F);
   const vR = P.vel.dot(_R);
-  const gripRate = inp.handbrake ? 1.15 : def.grip * 0.9;
+  const gripRate = inp.handbrake ? 1.15 : def.grip * 0.9 * (0.9 + (def.aero || 0.4) * Math.pow(Math.abs(vF) / vmax, 2) * 1.7);
   P.vel.addScaledVector(_R, -vR * (1 - Math.exp(-gripRate * dt)));
 
   P.pos.x += P.vel.x * dt;
@@ -258,7 +386,7 @@ function physicsStep(dt, inp) {
   const rr = Math.hypot(P.pos.x, P.pos.z);
   if (rr > 1470) { const s = 1470 / rr; P.pos.x *= s; P.pos.z *= s; P.vel.multiplyScalar(0.98); }
 
-  return { vF, offroad };
+  return { vF, vR, offroad };
 }
 
 function poseCar(dt, vF, aLongEst) {
@@ -310,7 +438,6 @@ const camLook = new THREE.Vector3();
 let shake = 0;
 function cycleCamera() {
   camIdx = (camIdx + 1) % CAMS.length;
-  $('camName').textContent = CAMS[camIdx];
   flashMsg(CAMS[camIdx] + ' camera');
 }
 function snapCamera() {
@@ -395,6 +522,7 @@ function buildGarageUI() {
 
 // ---------- engine audio ----------
 let AC = null, engOsc = null, engSub = null, engGain = null, engFilter = null, muted = false;
+let windGain = null, skidGain = null, intakeGain = null, intakeFilter = null;
 function ensureAudio() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try {
@@ -407,13 +535,27 @@ function ensureAudio() {
     engOsc.connect(engFilter); engSub.connect(subG); subG.connect(engFilter);
     engFilter.connect(engGain); engGain.connect(AC.destination);
     engOsc.start(); engSub.start();
+    // shared noise buffer → wind, tyre skid, intake layers
+    const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+    const nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const mkNoise = () => { const src = AC.createBufferSource(); src.buffer = nb; src.loop = true; src.start(); return src; };
+    const bpWind = AC.createBiquadFilter(); bpWind.type = 'bandpass'; bpWind.frequency.value = 480; bpWind.Q.value = 0.5;
+    windGain = AC.createGain(); windGain.gain.value = 0;
+    mkNoise().connect(bpWind); bpWind.connect(windGain); windGain.connect(AC.destination);
+    const bpSkid = AC.createBiquadFilter(); bpSkid.type = 'bandpass'; bpSkid.frequency.value = 950; bpSkid.Q.value = 1.8;
+    skidGain = AC.createGain(); skidGain.gain.value = 0;
+    mkNoise().connect(bpSkid); bpSkid.connect(skidGain); skidGain.connect(AC.destination);
+    intakeFilter = AC.createBiquadFilter(); intakeFilter.type = 'lowpass'; intakeFilter.frequency.value = 500;
+    intakeGain = AC.createGain(); intakeGain.gain.value = 0;
+    mkNoise().connect(intakeFilter); intakeFilter.connect(intakeGain); intakeGain.connect(AC.destination);
   } catch (e) { AC = null; }
 }
 function toggleMute() {
   muted = !muted;
   flashMsg(muted ? 'Sound off' : 'Sound on');
 }
-function audioUpdate(rpm01, throttle) {
+function audioUpdate(rpm01, throttle, kmh = 0, vLat = 0, hb = false) {
   if (!AC) return;
   const t = AC.currentTime;
   const f = 48 + rpm01 * 270;
@@ -421,6 +563,13 @@ function audioUpdate(rpm01, throttle) {
   engSub.frequency.setTargetAtTime(f / 2, t, 0.06);
   engFilter.frequency.setTargetAtTime(420 + rpm01 * 2900 + throttle * 500, t, 0.08);
   engGain.gain.setTargetAtTime(muted ? 0 : 0.045 + rpm01 * 0.075 + throttle * 0.035, t, 0.09);
+  windGain.gain.setTargetAtTime(muted ? 0 : Math.min(0.16, Math.pow(kmh / 310, 2) * 0.16), t, 0.18);
+  let skid = 0;
+  if (kmh > 18 && Math.abs(vLat) > 2.4) skid = Math.min(0.2, (Math.abs(vLat) - 2.4) * 0.045);
+  else if (hb && kmh > 25) skid = 0.13;
+  skidGain.gain.setTargetAtTime(muted ? 0 : skid, t, 0.05);
+  intakeFilter.frequency.setTargetAtTime(340 + rpm01 * 1150, t, 0.08);
+  intakeGain.gain.setTargetAtTime(muted ? 0 : throttle * 0.055 + rpm01 * 0.018, t, 0.09);
 }
 function toggleLights() {
   if (!headlights) return;
@@ -438,7 +587,7 @@ function flashMsg(txt) {
   clearTimeout(flashMsg._t);
   flashMsg._t = setTimeout(() => el.classList.remove('show'), 1400);
 }
-const GEAR_BANDS = [0, 14, 27, 42, 58, 76, 200];
+const GEAR_BANDS = [0, 55, 95, 140, 190, 250, 340];
 function gearAndRpm(speedKmh, vF, throttle) {
   let gear = 1;
   while (gear < 6 && speedKmh > GEAR_BANDS[gear]) gear++;
@@ -493,6 +642,7 @@ function loop(now) {
   updateWorld(dt);
   for (const t of traffic) trafficPose(t, dt);
 
+  applyTod(Math.min(dt, 0.05));
   const inp = input();
   let vF = P.vel.length() * Math.sign(P.vel.dot(new THREE.Vector3(-Math.sin(P.heading), 0, -Math.cos(P.heading))) || 1);
   if (mode === 'drive') {
@@ -500,7 +650,13 @@ function loop(now) {
     acc += Math.min(dt, 0.25);
     const prevV = vF;
     let steps = 0;
-    while (acc >= STEP && steps < 6) { const r = physicsStep(STEP, inp); vF = r.vF; acc -= STEP; steps++; }
+    let lastVR = 0;
+    while (acc >= STEP && steps < 6) { const r = physicsStep(STEP, inp); vF = r.vF; lastVR = r.vR || 0; acc -= STEP; steps++; }
+    if (headlights) {
+      for (const m of headlights.frontMats) m.opacity = headlights.on ? 0.3 + nightF * 0.65 : 0;
+      headlights.rearMat.opacity = clamp(0.15 + nightF * 0.6 + (inp.brake ? 0.55 : 0) + (inp.handbrake ? 0.3 : 0), 0, 1);
+    }
+    P._vLat = lastVR; P._hb = !!inp.handbrake;
     if (steps >= 6) acc = 0;
     const simDt = Math.max(steps * STEP, 1e-4);
     const aEst = (vF - prevV) / simDt;
@@ -510,7 +666,7 @@ function loop(now) {
     poseCar(Math.max(dt, 1e-4), 0, 0);
     garageCamera(dt);
   }
-  sun.position.copy(carGroup.position).addScaledVector(SUN_DIR, 190);
+  sun.position.copy(carGroup.position).addScaledVector(curSunDir, 190);
   sun.target.position.copy(carGroup.position);
   sun.target.updateMatrixWorld();
 
@@ -519,7 +675,7 @@ function loop(now) {
     hudTimer = 0;
     if (mode === 'drive') {
       const rpm = hudUpdate(vF, inp.throttle);
-      audioUpdate(rpm, inp.throttle);
+      audioUpdate(rpm, inp.throttle, Math.abs(P.vel.length() * 3.6), P._vLat || 0, P._hb || false);
       drawMinimap();
     } else {
       audioUpdate(0.13, 0);
@@ -550,6 +706,7 @@ addEventListener('resize', () => {
     console.error(e);
   }
   window.__P = P; window.__traffic = traffic; window.__snap = snapCamera; window.__ring = ringPath; window.__trafficPose = trafficPose;
+  window.__todSnap = i => { todIdx = ((i % TOD.length) + TOD.length) % TOD.length; todLastLabel = ''; applyTod(10); };
   window.__sim = (secs, inp) => {
     const n = Math.round(secs * 60); let r = { vF: 0 };
     for (let i = 0; i < n; i++) r = physicsStep(STEP, inp);

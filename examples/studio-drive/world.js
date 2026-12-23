@@ -198,19 +198,33 @@ function cityGroundTexture() {
   });
 }
 const FACADE_BASES = ['#8d8a84', '#7a7268', '#9a948c', '#6f7a80', '#a08b74', '#5f6a72'];
+function mkTex(canvas) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
 function facadeTexture(base, seed) {
-  return canvasTex(256, 512, (g) => {
-    g.fillStyle = base; g.fillRect(0, 0, 256, 512);
-    let s = seed;
-    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let y = 14; y < 470; y += 30) for (let x = 12; x < 240; x += 30) {
-      const lit = rnd() < 0.32;
-      g.fillStyle = lit ? '#ffd98a' : (rnd() < 0.5 ? '#2c3944' : '#42525f');
-      g.fillRect(x, y, 20, 20);
-      g.fillStyle = 'rgba(255,255,255,0.13)'; g.fillRect(x, y, 20, 4);
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+  const g = c.getContext('2d');
+  const ce = document.createElement('canvas'); ce.width = 256; ce.height = 512;
+  const ge = ce.getContext('2d');
+  ge.fillStyle = '#000'; ge.fillRect(0, 0, 256, 512);
+  g.fillStyle = base; g.fillRect(0, 0, 256, 512);
+  let s = seed;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let y = 14; y < 470; y += 30) for (let x = 12; x < 240; x += 30) {
+    const lit = rnd() < 0.34;
+    if (lit) {
+      g.fillStyle = '#ffd98a'; ge.fillStyle = '#ffca7a';
+      ge.fillRect(x, y, 20, 20);
+    } else {
+      g.fillStyle = rnd() < 0.5 ? '#2c3944' : '#42525f';
     }
-    g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, 474, 256, 38);
-  });
+    g.fillRect(x, y, 20, 20);
+    g.fillStyle = 'rgba(255,255,255,0.13)'; g.fillRect(x, y, 20, 4);
+  }
+  g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, 474, 256, 38);
+  return { map: mkTex(c), emissive: mkTex(ce) };
 }
 
 // ---------- world construction ----------
@@ -218,24 +232,40 @@ export const colliders = [];
 export const SUN_DIR = new THREE.Vector3(-0.52, 0.66, 0.34).normalize();
 let clouds = null;
 
-export function buildWorld(scene) {
-  // sky dome
+export function buildWorld(scene, maxAniso = 8) {
+  // sky dome (uniform-driven so the game can run a day cycle)
+  const skyUniforms = {
+    topColor: { value: new THREE.Color('#2f6ab8') },
+    horizonColor: { value: new THREE.Color('#cfe4ee') },
+    sunColor: { value: new THREE.Color('#fff2d8') },
+    sunGlow: { value: 1.0 },
+    sunDir: { value: SUN_DIR.clone() },
+  };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(3600, 24, 14), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { sunDir: { value: SUN_DIR } },
+    uniforms: skyUniforms,
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `varying vec3 vP; uniform vec3 sunDir;
+    fragmentShader: `varying vec3 vP; uniform vec3 sunDir; uniform vec3 topColor; uniform vec3 horizonColor; uniform vec3 sunColor; uniform float sunGlow;
       void main(){
         vec3 d = normalize(vP);
         float h = clamp(d.y, -0.05, 1.0);
-        vec3 col = mix(vec3(0.86,0.93,0.96), vec3(0.55,0.76,0.92), smoothstep(0.0,0.28,h));
-        col = mix(col, vec3(0.16,0.38,0.68), smoothstep(0.25,0.95,h));
+        vec3 col = mix(horizonColor, topColor, smoothstep(0.02, 0.5, h));
         float s = max(dot(d, sunDir), 0.0);
-        col += vec3(1.0,0.82,0.55) * pow(s, 220.0) * 1.4 + vec3(1.0,0.75,0.45) * pow(s, 7.0) * 0.13;
+        col += sunColor * (pow(s, 220.0) * 1.6 + pow(s, 7.0) * 0.14) * sunGlow;
         gl_FragColor = vec4(col, 1.0);
       }`
   }));
   scene.add(sky);
+  // stars (fade in at night via material opacity)
+  const starPos = [];
+  for (let i = 0; i < 900; i++) {
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(Math.random() * 0.92);
+    starPos.push(3400 * Math.sin(ph) * Math.cos(th), 3400 * Math.cos(ph) + 60, 3400 * Math.sin(ph) * Math.sin(th));
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  const starMat = new THREE.PointsMaterial({ color: '#cfe0ff', size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
+  scene.add(new THREE.Points(starGeo, starMat));
 
   // terrain
   const SIZE = 3100, SEG = 256;
@@ -261,7 +291,17 @@ export function buildWorld(scene) {
     colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
   }
   tg.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const terrain = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }));
+  const detailTex = canvasTex(256, 256, (g) => {
+    g.fillStyle = '#cfcfcf'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 9000; i++) {
+      const v = 150 + Math.random() * 105 | 0;
+      g.fillStyle = `rgba(${v},${v},${v},${0.25 + Math.random() * 0.4})`;
+      g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+  });
+  detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping;
+  detailTex.repeat.set(420, 420); detailTex.anisotropy = maxAniso;
+  const terrain = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: detailTex, vertexColors: true, roughness: 1, metalness: 0 }));
   terrain.receiveShadow = true;
   scene.add(terrain);
 
@@ -272,7 +312,7 @@ export function buildWorld(scene) {
 
   // road ribbons
   const rTex = roadTexture();
-  rTex.wrapT = THREE.RepeatWrapping;
+  rTex.wrapT = THREE.RepeatWrapping; rTex.anisotropy = maxAniso;
   const rMat = new THREE.MeshStandardMaterial({ map: rTex, roughness: 0.96, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   for (const def of ROAD_DEFS) {
     const S = def.samples, n = S.length, w2 = def.width / 2;
@@ -303,6 +343,7 @@ export function buildWorld(scene) {
   scene.add(ground);
 
   const facades = FACADE_BASES.map((b, i) => facadeTexture(b, 1234 + i * 777));
+  const facadeMats = [];
   const topMat = new THREE.MeshStandardMaterial({ color: '#4c4f52', roughness: 1 });
   let seed = 4242; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) {
@@ -312,7 +353,9 @@ export function buildWorld(scene) {
     const w = 20 + rnd() * 14, d = 20 + rnd() * 14;
     const centreBoost = 1 - Math.hypot(cx, cz) / 460;
     const h = 9 + Math.pow(rnd(), 1.8) * 58 * (0.45 + centreBoost);
-    const side = new THREE.MeshStandardMaterial({ map: facades[(rnd() * facades.length) | 0], roughness: 0.9 });
+    const f = facades[(rnd() * facades.length) | 0];
+    const side = new THREE.MeshStandardMaterial({ map: f.map, emissiveMap: f.emissive, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.9 });
+    facadeMats.push(side);
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, topMat, topMat, side, side]);
     b.position.set(cx + (rnd() - 0.5) * 4, h / 2, cz + (rnd() - 0.5) * 4);
     b.castShadow = true; b.receiveShadow = true;
@@ -332,7 +375,8 @@ export function buildWorld(scene) {
   const poleG = new THREE.CylinderGeometry(0.07, 0.1, 7.5, 6); poleG.translate(0, 3.75, 0);
   const headG = new THREE.SphereGeometry(0.24, 8, 6); headG.translate(0, 7.5, 0);
   const poles = new THREE.InstancedMesh(poleG, new THREE.MeshStandardMaterial({ color: '#3c4147', roughness: 0.7, metalness: 0.6 }), lampPts.length);
-  const heads = new THREE.InstancedMesh(headG, new THREE.MeshStandardMaterial({ color: '#fff3cf', emissive: '#ffedb8', emissiveIntensity: 0.7 }), lampPts.length);
+  const lampHeadMat = new THREE.MeshStandardMaterial({ color: '#fff3cf', emissive: '#ffedb8', emissiveIntensity: 0.7 });
+  const heads = new THREE.InstancedMesh(headG, lampHeadMat, lampPts.length);
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1);
   lampPts.forEach((p, i) => {
     const y = heightAt(p[0], p[1]);
@@ -387,22 +431,30 @@ export function buildWorld(scene) {
   rocks.count = rp; rocks.castShadow = true;
   scene.add(rocks);
 
-  // clouds
+  // clouds (soft sprites — hard-edged spheres read as discs against the sky)
   clouds = new THREE.Group();
-  const cloudMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.36, fog: false });
-  for (let i = 0; i < 16; i++) {
-    const cl = new THREE.Group();
-    const nP = 3 + (rnd() * 3 | 0);
-    for (let k = 0; k < nP; k++) {
-      const sp = new THREE.Mesh(new THREE.SphereGeometry(26 + rnd() * 42, 10, 8), cloudMat);
-      sp.position.set(k * 34 - nP * 17 + rnd() * 16, rnd() * 8, rnd() * 30 - 15);
-      sp.scale.y = 0.48;
-      cl.add(sp);
+  const cloudTexture = canvasTex(256, 128, (g) => {
+    g.clearRect(0, 0, 256, 128);
+    for (let i = 0; i < 16; i++) {
+      const cx = 50 + rnd() * 156, cy = 48 + rnd() * 34, r = 20 + rnd() * 34;
+      const gr = g.createRadialGradient(cx, cy, 2, cx, cy, r);
+      gr.addColorStop(0, 'rgba(255,255,255,0.55)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
     }
-    cl.position.set((rnd() - 0.5) * 2900, 270 + rnd() * 130, (rnd() - 0.5) * 2900);
-    clouds.add(cl);
+  });
+  const cloudMats = [];
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.SpriteMaterial({ map: cloudTexture, transparent: true, opacity: 0.55, depthWrite: false, fog: false, rotation: (rnd() - 0.5) * 0.5 });
+    cloudMats.push(m);
+    const sp = new THREE.Sprite(m);
+    sp.scale.set(300 + rnd() * 340, 80 + rnd() * 80, 1);
+    sp.position.set((rnd() - 0.5) * 2900, 270 + rnd() * 130, (rnd() - 0.5) * 2900);
+    clouds.add(sp);
   }
   scene.add(clouds);
+  return { skyUniforms, lampHeadMat, facadeMats, starMat, cloudMats };
 }
 
 export function updateWorld(dt) {
