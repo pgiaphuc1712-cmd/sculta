@@ -71,7 +71,7 @@ all('.seatcam').forEach((b,i)=>b.onclick=()=>frameSeat(i));
 const isSmall=()=>innerWidth<=675&&innerHeight>=485;
 function orbit(on){ctl.autoRotate=on;pressed($('orbit'),on);$('orbit').dataset.hint=on?'Pause rotation':'Auto rotate';$('orbit').querySelector('use').setAttribute('href',on?'#icon-pause':'#icon-play');if(on){move=null;choose(views,-1);all('.seatcam').forEach(b=>pressed(b,false))}}
 function rig(open){$('rigPanel').hidden=!open;$('wheels').setAttribute('aria-expanded',open);if(open){access(false);suite(false)}}
-function steer(){for(const w of wheels){const fore=w.name.endsWith('FL')||w.name.endsWith('FR');w.rotation.set(0,fore?angle:0,roll*(fore?1:.94681),'YXZ')}}
+function steer(){for(const w of wheels){const fore=w.name.endsWith('FL')||w.name.endsWith('FR');w.rotation.set(0,fore?angle:0,roll*(w.name.startsWith('Wheel_')?(fore?1:.94681):0),'YXZ')}}
 function setAngle(a){angle=T.MathUtils.degToRad(a);$('angle').value=a;$('deg').textContent=a+'°';steer();draw()}
 function setSpin(on){spin=on;pressed($('spin'),on);$('spin').textContent=spin?'Stop wheels':'Spin wheels';if(spin&&mode)inspect(0)}
 $('angle').oninput=e=>setAngle(+e.target.value);$('center').onclick=()=>setAngle(0);$('spin').onclick=()=>setSpin(!spin);$('closeRig').onclick=()=>rig(false);$('wheels').onclick=()=>{if(mode&&!flow)inspect(0);rig($('rigPanel').hidden)};
