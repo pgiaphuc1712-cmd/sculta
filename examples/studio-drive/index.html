@@ -40,6 +40,13 @@
   #rpmBar { height:7px; border-radius:4px; background:#16303f; margin-top:9px; overflow:hidden; }
   #rpmFill { height:100%; width:0%; background:#4fe3c0; transition:width .07s linear; }
   #camName { margin-top:7px; font-size:11px; letter-spacing:.24em; color:#8fb2c4; }
+  #drift { position:fixed; right:20px; bottom:152px; z-index:20; text-align:right; padding:10px 16px 8px; }
+  #driftScore { font-size:30px; font-weight:800; color:#ffb03a; letter-spacing:.06em; line-height:1; }
+  #driftScore::before { content:'DRIFT '; font-size:13px; color:#8fb2c4; letter-spacing:.24em; vertical-align:middle; }
+  #driftChain { font-size:11px; letter-spacing:.22em; color:#4fe3c0; margin-top:3px; }
+  .wxBtn { pointer-events:auto; background:rgba(16,28,42,.85); color:#8fb2c4; border:1px solid rgba(143,178,196,.35); border-radius:6px; padding:5px 12px; font-size:12px; letter-spacing:.08em; cursor:pointer; margin:2px; }
+  .wxBtn.on { color:#ffd9a0; border-color:#ffb03a; background:rgba(58,38,16,.85); }
+  #wxRow { margin:10px 0 4px; font-size:11px; letter-spacing:.18em; color:#8fb2c4; text-align:left; }
   /* hints */
   #hints { position:fixed; left:18px; bottom:18px; z-index:20; padding:10px 14px; font-size:12px; line-height:1.75; color:#b9cfdb; }
   #hints b { color:#e8f1f6; font-weight:700; }
@@ -115,6 +122,7 @@
   </div>
 </div>
 
+<div id="drift" class="panel hidden"><div id="driftScore">0</div><div id="driftChain"></div></div>
 <div id="flash" class="panel"></div>
 
 <div id="garage">
@@ -122,6 +130,9 @@
     <h1>STUDIO <b>DRIVE</b></h1>
     <div class="sub">OPEN-WORLD GARAGE · SELECT YOUR CAR</div>
     <div id="carList"></div>
+    <div id="wxRow">WEATHER
+      <button class="wxBtn on" data-wx="0">CLEAR</button><button class="wxBtn" data-wx="1">LIGHT RAIN</button><button class="wxBtn" data-wx="2">HEAVY RAIN</button>
+    </div>
     <button id="driveBtn">DRIVE ▸</button>
     <div id="garageFoot"><span id="carCounter">1 / 17</span> · Keys <span class="kbd">1</span>–<span class="kbd">0</span> or <span class="kbd">◀</span><span class="kbd">▶</span> switch car · <span class="kbd">ENTER</span> drive<br><span id="carStatus"></span>A huge loop highway, a coastal road and a mountain pass await.</div>
   </div>
@@ -138,9 +149,11 @@
     <table>
       <tr><td>W A S D / ←↑↓→</td><td>Throttle · Steer · Brake / reverse</td></tr>
       <tr><td>SPACE</td><td>Handbrake — hold to drift</td></tr>
-      <tr><td>C</td><td>Camera: Chase · Near · Hood</td></tr>
+      <tr><td>C</td><td>Camera: Chase · Near · Hood · Cockpit</td></tr>
       <tr><td>L</td><td>Headlights on/off</td></tr>
       <tr><td>T</td><td>Time of day: Day · Golden · Dusk · Night</td></tr>
+      <tr><td>V</td><td>Weather: Clear · Light rain · Heavy rain — wet roads, less grip, more drift</td></tr>
+      <tr><td>X</td><td>Movie tour: slow cinematic auto-drive around the ring (WASD takes over)</td></tr>
       <tr><td>R</td><td>Recover to nearest road</td></tr>
       <tr><td>G / TAB</td><td>Garage (swap car)</td></tr>
       <tr><td>M</td><td>Engine sound on/off</td></tr>

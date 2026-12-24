@@ -23,9 +23,11 @@ step, no network.
 |---|---|
 | W A S D / arrows | Throttle · steer · brake/reverse |
 | SPACE | Handbrake (hold through a corner to drift) |
-| C | Camera: Chase · Near · Hood |
+| C | Camera: Chase · Near · Hood · Cockpit |
 | L | Headlights |
 | T | Time of day: Day · Golden · Dusk · Night |
+| V | Weather: Clear · Light rain · Heavy rain (wet roads reflect light, grip drops, drifting gets easier) |
+| X | Movie tour: slow cinematic auto-drive around the ring highway (any drive key takes over) |
 | R | Recover to nearest road |
 | G / TAB | Garage (swap car) |
 | 1–0 / ◀ ▶ | Select car in garage |

@@ -42,6 +42,11 @@ export function baseHeight(x, z) {
   const dx = Math.max(Math.abs(x) - 300, 0), dz = Math.max(Math.abs(z) - 300, 0);
   const dc = Math.hypot(dx, dz);
   h *= sstep(300, 435, dc);
+  // rocky islet off the harbour (bridge destination)
+  {
+    const di = Math.hypot(x - 545, z - 1210);
+    if (di < 70) h += 4.2 * Math.exp(-((di / 24) ** 2));
+  }
   // harbour pad: levelled container yard on the south-east shore
   {
     const px = Math.max(700 - x, 0, x - 1020), pz = Math.max(1060 - z, 0, z - 1200);
@@ -161,8 +166,10 @@ export function heightAt(x, z) {
   }
   const b = baseHeight(x, z);
   const nr = nearestRoad(x, z);
-  if (nr.d < 30) return lerp(nr.h, b, sstep(7.5, 24, nr.d));
-  return b;
+  let h = nr.d < 30 ? lerp(nr.h, b, sstep(7.5, 24, nr.d)) : b;
+  // harbour bridge causeway deck (drivable, stays above the water)
+  if (x > 538 && x < 712 && Math.abs(z - 1210) < 5.5) h = lerp(2.3, 1.1, sstep(688, 712, x));
+  return h;
 }
 export function gradientAt(x, z) {
   const e = 1.6;
@@ -294,6 +301,7 @@ function facadeTexture(base, seed, styleIdx = 0) {
 export const colliders = [];
 export const SUN_DIR = new THREE.Vector3(-0.52, 0.66, 0.34).normalize();
 let clouds = null;
+let fallsTex = null, fallsMist = null, beamRef = null, peopleDyn = null;
 
 export function buildWorld(scene, maxAniso = 8) {
   // sky dome (uniform-driven so the game can run a day cycle)
@@ -349,6 +357,7 @@ export function buildWorld(scene, maxAniso = 8) {
     if (fbm(x * 0.002 - 3, z * 0.002 + 6) > 0.62) tmp.lerp(cDry, 0.55);
     tmp.lerp(cSand, sstep(1.6, 0.3, y) * sstep(720, 960, z)); // beaches only on the south shore
     { const ppx = Math.max(700 - x, 0, x - 1020), ppz = Math.max(1060 - z, 0, z - 1200); const ppd = Math.hypot(ppx, ppz); if (ppd < 35) tmp.lerp(cConcrete, (1 - sstep(0, 35, ppd)) * 0.85); }
+    if (x > 538 && x < 712 && Math.abs(z - 1210) < 7) tmp.lerp(cConcrete, 0.8);
     tmp.lerp(cSandWet, sstep(-0.4, -2.4, y));
     tmp.lerp(cRock, sstep(0.86, 0.68, ny) * 0.9 + sstep(38, 62, y) * 0.55);
     tmp.lerp(cSnow, sstep(78, 105, y) * sstep(0.9, 0.75, ny));
@@ -402,7 +411,8 @@ export function buildWorld(scene, maxAniso = 8) {
   }
 
   // city ground + buildings
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(940, 940), new THREE.MeshStandardMaterial({ map: cityGroundTexture(), roughness: 0.97 }));
+  const cityGroundMat = new THREE.MeshStandardMaterial({ map: cityGroundTexture(), roughness: 0.97 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(940, 940), cityGroundMat);
   ground.rotation.x = -Math.PI / 2; ground.position.y = 0.03; ground.receiveShadow = true;
   scene.add(ground);
 
@@ -726,6 +736,184 @@ export function buildWorld(scene, maxAniso = 8) {
         cabin.position.set(bx2, 1.9, bz2 - 0.8); cabin.rotation.y = bry; scene.add(cabin);
       }
     }
+    // bridge causeway to the islet lighthouse
+    {
+      const railMat2 = new THREE.MeshStandardMaterial({ color: '#8a8f94', roughness: 0.6, metalness: 0.4 });
+      for (const rz2 of [1204.6, 1215.4]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(145, 0.7, 0.5), railMat2);
+        rail.position.set(617, 2.75, rz2); rail.castShadow = true; scene.add(rail);
+        colliders.push({ x0: 547, x1: 688, z0: rz2 - 0.3, z1: rz2 + 0.3 });
+      }
+      for (let lx = 560; lx <= 680; lx += 29) {
+        for (const lz2 of [1205.8, 1214.2]) {
+          const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 4.4, 6), darkMat);
+          lp.position.set(lx, 4.4, lz2); scene.add(lp);
+          const lh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), lampHeadMat);
+          lh.position.set(lx, 6.65, lz2); scene.add(lh);
+        }
+      }
+      const iy = heightAt(545, 1210);
+      const lhBody = new THREE.Group();
+      const bandCols = ['#e8eaec', '#b0402f'];
+      for (let bi = 0; bi < 4; bi++) {
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(2.6 - bi * 0.25, 2.85 - bi * 0.25, 3.4, 14), new THREE.MeshStandardMaterial({ color: bandCols[bi % 2], roughness: 0.7 }));
+        band.position.y = iy + 1.7 + bi * 3.4; band.castShadow = true; lhBody.add(band);
+      }
+      const lampRoom = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, 2.2, 10), darkMat);
+      lampRoom.position.y = iy + 14.6; lhBody.add(lampRoom);
+      const lampBall = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), new THREE.MeshStandardMaterial({ color: '#fff2c0', emissive: '#ffd76a', emissiveIntensity: 2.2 }));
+      lampBall.position.y = iy + 14.6; lhBody.add(lampBall);
+      const beamPivot = new THREE.Group(); beamPivot.position.set(545, iy + 14.6, 1210); scene.add(beamPivot);
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(3.2, 46, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      beam.position.set(23, 0, 0); beam.rotation.z = Math.PI / 2;
+      beamPivot.add(beam); beamRef = beamPivot;
+      lhBody.position.set(545, 0, 1210); scene.add(lhBody);
+      colliders.push({ x0: 541, x1: 549, z0: 1206, z1: 1214 });
+    }
+  }
+
+  // neon signs: ring-road gantries + landmark tower blade (made-up names)
+  const neonMats = [], streakMats = [];
+  const neonTex = (text, col, vertical = false) => {
+    const W2 = vertical ? 160 : 512, H2 = vertical ? 1024 : 128;
+    return canvasTex(W2, H2, (g) => {
+      g.clearRect(0, 0, W2, H2);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.translate(W2 / 2, H2 / 2);
+      if (vertical) g.rotate(Math.PI / 2);
+      let fs = vertical ? 78 : 64;
+      g.font = '700 ' + fs + 'px Arial, sans-serif';
+      while (g.measureText(text).width > (vertical ? 950 : 480) && fs > 20) { fs -= 4; g.font = '700 ' + fs + 'px Arial, sans-serif'; }
+      g.shadowColor = col; g.shadowBlur = 26; g.fillStyle = col;
+      g.fillText(text, 0, 0); g.fillText(text, 0, 0);
+      g.lineWidth = 4; g.strokeStyle = col; g.strokeText(text, 0, 0);
+      g.shadowBlur = 6; g.fillStyle = '#ffffff';
+      g.fillText(text, 0, 0);
+    });
+  };
+  const neonSignMat = (text, col, vertical = false) => {
+    const m = new THREE.MeshBasicMaterial({ map: neonTex(text, col, vertical), transparent: true, side: THREE.DoubleSide, depthWrite: false });
+    neonMats.push(m); return m;
+  };
+  {
+    const postMat = new THREE.MeshStandardMaterial({ color: '#3c4147', roughness: 0.6, metalness: 0.6 });
+    const gantryTexts = ['STUDIO DRIVE', 'APEX GP', 'TURBO 4', 'NEON CITY', 'VANE RACING', 'FORMA WORKS'];
+    const gantryCols = ['#ff5a7a', '#ffb03a', '#4fe3c0', '#5ab0ff', '#c07aff', '#7aff6a'];
+    const streakTexG = canvasTex(64, 256, (g) => {
+      const gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, 'rgba(255,255,255,0)');
+      gr.addColorStop(1, 'rgba(255,255,255,0.9)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+      const gr2 = g.createLinearGradient(0, 0, 64, 0);
+      gr2.addColorStop(0, 'rgba(0,0,0,1)'); gr2.addColorStop(0.5, 'rgba(0,0,0,0)'); gr2.addColorStop(1, 'rgba(0,0,0,1)');
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr2; g.fillRect(0, 0, 64, 256);
+    });
+    const ringSamples = ROAD_DEFS[0].samples;
+    for (let gi = 0; gi < 6; gi++) {
+      const smp = ringSamples[Math.floor((gi + 0.5) * ringSamples.length / 6)];
+      const grp = new THREE.Group(); grp.position.set(smp.x, smp.h, smp.z); grp.rotation.y = Math.atan2(smp.dx, smp.dz); scene.add(grp);
+      for (const sx of [-8.6, 8.6]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 7.2, 0.5), postMat);
+        post.position.set(sx, 3.6, 0); post.castShadow = true; grp.add(post);
+      }
+      const beamG = new THREE.Mesh(new THREE.BoxGeometry(17.8, 0.7, 0.7), postMat);
+      beamG.position.set(0, 7.0, 0); beamG.castShadow = true; grp.add(beamG);
+      const backPanel = new THREE.Mesh(new THREE.BoxGeometry(16.4, 3.4, 0.25), new THREE.MeshStandardMaterial({ color: '#14181d', roughness: 0.85 }));
+      backPanel.position.set(0, 5.6, 0); grp.add(backPanel);
+      const sMat = neonSignMat(gantryTexts[gi], gantryCols[gi]);
+      const signA = new THREE.Mesh(new THREE.PlaneGeometry(16, 3.2), sMat);
+      signA.position.set(0, 5.6, -0.45); signA.rotation.y = Math.PI; grp.add(signA);
+      const signB = new THREE.Mesh(new THREE.PlaneGeometry(16, 3.2), sMat);
+      signB.position.set(0, 5.6, 0.45); grp.add(signB);
+      const sm = new THREE.MeshBasicMaterial({ map: streakTexG, color: gantryCols[gi], transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      streakMats.push(sm);
+      const streak = new THREE.Mesh(new THREE.PlaneGeometry(7, 26), sm);
+      streak.rotation.x = -Math.PI / 2; streak.position.set(0, 0.12, -16); grp.add(streak);
+      const streak2 = new THREE.Mesh(new THREE.PlaneGeometry(7, 26), sm);
+      streak2.rotation.x = -Math.PI / 2; streak2.rotation.z = Math.PI; streak2.position.set(0, 0.12, 16); grp.add(streak2);
+    }
+    const towerSign = new THREE.Mesh(new THREE.PlaneGeometry(10, 46), neonSignMat('STUDIO DRIVE', '#ff5a7a', true));
+    towerSign.position.set(12, 80, -161); towerSign.rotation.y = -Math.PI / 2; scene.add(towerSign);
+  }
+
+  // waterfall on the NE pass slope
+  {
+    const fx = 1020, fz = -700, fy = heightAt(fx, fz);
+    const rockMat = new THREE.MeshStandardMaterial({ color: '#6a6e73', roughness: 1, flatShading: true });
+    const cliff = new THREE.Mesh(new THREE.DodecahedronGeometry(10, 0), rockMat);
+    cliff.scale.set(1.5, 1.5, 1.0); cliff.position.set(fx + 7, fy + 10, fz - 5); cliff.rotation.set(0.4, 0.7, 0.2); cliff.castShadow = true; scene.add(cliff);
+    const cliff2 = new THREE.Mesh(new THREE.DodecahedronGeometry(8, 0), rockMat);
+    cliff2.scale.set(1.2, 1.8, 1.0); cliff2.position.set(fx + 11, fy + 17, fz - 11); cliff2.rotation.set(0.2, 1.9, 0.5); cliff2.castShadow = true; scene.add(cliff2);
+    fallsTex = canvasTex(128, 256, (g) => {
+      g.clearRect(0, 0, 128, 256);
+      for (let i = 0; i < 46; i++) {
+        const x0 = rnd() * 128, w0 = 1 + rnd() * 3, y0 = rnd() * 256, len = 40 + rnd() * 90;
+        const gr = g.createLinearGradient(0, y0, 0, y0 + len);
+        gr.addColorStop(0, 'rgba(210,235,255,0)'); gr.addColorStop(0.5, 'rgba(210,235,255,0.75)'); gr.addColorStop(1, 'rgba(210,235,255,0)');
+        g.fillStyle = gr; g.fillRect(x0, y0, w0, len);
+      }
+    });
+    fallsTex.wrapS = fallsTex.wrapT = THREE.RepeatWrapping;
+    const falls = new THREE.Mesh(new THREE.PlaneGeometry(9, 24), new THREE.MeshBasicMaterial({ map: fallsTex, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+    falls.position.set(fx - 7, fy + 12, fz + 1); falls.rotation.y = -1.15; falls.rotation.x = -0.06; scene.add(falls);
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(10, 20), new THREE.MeshStandardMaterial({ color: '#2f6f8e', roughness: 0.15, metalness: 0.05 }));
+    pond.rotation.x = -Math.PI / 2; pond.position.set(fx - 10, fy + 0.3, fz + 5); scene.add(pond);
+    const mistTex = canvasTex(128, 128, (g) => {
+      const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+      gr.addColorStop(0, 'rgba(230,242,252,0.55)'); gr.addColorStop(1, 'rgba(230,242,252,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    });
+    fallsMist = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, opacity: 0.5, depthWrite: false }));
+    fallsMist.scale.set(16, 8, 1); fallsMist.position.set(fx - 8, fy + 2.2, fz + 4); scene.add(fallsMist);
+    colliders.push({ x0: fx - 4, x1: fx + 14, z0: fz - 8, z1: fz + 4 });
+  }
+
+  // pedestrians: fountain-ring + sidewalk walkers, plus static figures
+  {
+    const lowerG = new THREE.CylinderGeometry(0.17, 0.23, 0.95, 7); lowerG.translate(0, 0.475, 0);
+    const upperG = new THREE.CylinderGeometry(0.19, 0.16, 0.62, 7); upperG.translate(0, 1.26, 0);
+    const headG = new THREE.SphereGeometry(0.14, 8, 6); headG.translate(0, 1.72, 0);
+    const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.95 });
+    const skinMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+    const paths = [
+      { type: 'circle', cx: 0, cz: 0, r: 12.5, n: 10 },
+      { type: 'line', x0: -10.5, z0: -300, x1: -10.5, z1: 300, len: 600, n: 12 },
+      { type: 'line', x0: 10.5, z0: -300, x1: 10.5, z1: 300, len: 600, n: 12 },
+      { type: 'line', x0: -300, z0: -10.5, x1: 300, z1: -10.5, len: 600, n: 10 },
+      { type: 'line', x0: -300, z0: 10.5, x1: 300, z1: 10.5, len: 600, n: 10 },
+    ];
+    const walkers = [];
+    for (const p of paths) for (let i = 0; i < p.n; i++) {
+      walkers.push({ p, t: rnd(), a: rnd() * 6.283, dir: rnd() < 0.5 ? -1 : 1, sp: 1.0 + rnd() * 0.7, ph: rnd() * 6.28, sc: 0.92 + rnd() * 0.16 });
+    }
+    const statics = [];
+    for (let i = 0; i < 54; i++) {
+      const vert = rnd() < 0.6;
+      const off = (rnd() < 0.5 ? -1 : 1) * (10.5 + rnd() * 2);
+      const along = (rnd() - 0.5) * 640;
+      statics.push({ x: vert ? off : along, z: vert ? along : off, ry: rnd() * 6.28, sc: 0.9 + rnd() * 0.18 });
+    }
+    const NW = walkers.length, NT2 = NW + statics.length;
+    const lowers = new THREE.InstancedMesh(lowerG, bodyMat, NT2);
+    const uppers = new THREE.InstancedMesh(upperG, bodyMat, NT2);
+    const heads = new THREE.InstancedMesh(headG, skinMat, NT2);
+    const palette = ['#7a4a3a', '#3a5a7a', '#5a6e46', '#8a7a5a', '#6a3a5a', '#4a4a52', '#a05a3a', '#38606a'].map(c => new THREE.Color(c));
+    const skins = ['#e8c39a', '#c89878', '#8a5f43', '#6b4630', '#f0d0b0'].map(c => new THREE.Color(c));
+    const M0 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), E0 = new THREE.Euler(), V0 = new THREE.Vector3(), S0 = new THREE.Vector3();
+    for (let i = 0; i < NT2; i++) {
+      lowers.setColorAt(i, palette[(rnd() * palette.length) | 0]);
+      uppers.setColorAt(i, palette[(rnd() * palette.length) | 0]);
+      heads.setColorAt(i, skins[(rnd() * skins.length) | 0]);
+    }
+    statics.forEach((st, j) => {
+      const i = NW + j;
+      E0.set(0, st.ry, 0); Q0.setFromEuler(E0); V0.set(st.x, 0, st.z); S0.set(st.sc, st.sc, st.sc);
+      M0.compose(V0, Q0, S0);
+      lowers.setMatrixAt(i, M0); uppers.setMatrixAt(i, M0); heads.setMatrixAt(i, M0);
+    });
+    lowers.castShadow = uppers.castShadow = true;
+    scene.add(lowers, uppers, heads);
+    peopleDyn = { lowers, uppers, heads, walkers, statics };
   }
 
   // trees + rocks (instanced)
@@ -806,12 +994,40 @@ export function buildWorld(scene, maxAniso = 8) {
     clouds.add(sp);
   }
   scene.add(clouds);
-  return { skyUniforms, lampHeadMat, facadeMats, starMat, cloudMats, beaconMat };
+  return { skyUniforms, lampHeadMat, facadeMats, starMat, cloudMats, beaconMat, roadMat: rMat, cityGroundMat, neonMats, streakMats };
 }
 
 export function updateWorld(dt) {
   if (!clouds) return;
   for (const c of clouds.children) { c.position.x += dt * 3.2; if (c.position.x > 1600) c.position.x = -1600; }
+  if (fallsTex) fallsTex.offset.y -= dt * 1.35;
+  if (fallsMist) { const ms = 15 + Math.sin(performance.now() * 0.0016) * 2.2; fallsMist.scale.set(ms, ms * 0.5, 1); }
+  if (beamRef) beamRef.rotation.y += dt * 0.45;
+  if (peopleDyn) {
+    const P2 = peopleDyn;
+    if (!P2._m) { P2._m = new THREE.Matrix4(); P2._q = new THREE.Quaternion(); P2._e = new THREE.Euler(); P2._v = new THREE.Vector3(); P2._s = new THREE.Vector3(); }
+    const now = performance.now() * 0.006;
+    P2.walkers.forEach((w, i) => {
+      let x, z, ry;
+      if (w.p.type === 'circle') {
+        w.a += w.dir * w.sp * dt / w.p.r;
+        x = w.p.cx + Math.cos(w.a) * w.p.r; z = w.p.cz + Math.sin(w.a) * w.p.r;
+        ry = Math.atan2(-Math.sin(w.a) * w.dir, Math.cos(w.a) * w.dir);
+      } else {
+        w.t += w.dir * w.sp * dt / w.p.len;
+        if (w.t > 1) { w.t = 1; w.dir = -1; } else if (w.t < 0) { w.t = 0; w.dir = 1; }
+        x = w.p.x0 + (w.p.x1 - w.p.x0) * w.t; z = w.p.z0 + (w.p.z1 - w.p.z0) * w.t;
+        ry = Math.atan2((w.p.x1 - w.p.x0) * w.dir, (w.p.z1 - w.p.z0) * w.dir);
+      }
+      const y = Math.abs(Math.sin(now + w.ph)) * 0.05;
+      P2._e.set(0, ry, 0); P2._q.setFromEuler(P2._e); P2._v.set(x, y, z); P2._s.set(w.sc, w.sc, w.sc);
+      P2._m.compose(P2._v, P2._q, P2._s);
+      P2.lowers.setMatrixAt(i, P2._m); P2.uppers.setMatrixAt(i, P2._m); P2.heads.setMatrixAt(i, P2._m);
+    });
+    P2.lowers.instanceMatrix.needsUpdate = true;
+    P2.uppers.instanceMatrix.needsUpdate = true;
+    P2.heads.instanceMatrix.needsUpdate = true;
+  }
 }
 
 // traffic path = ring samples (closed), with arc-length table

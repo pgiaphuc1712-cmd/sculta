@@ -77,6 +77,22 @@ const TOD = [
   { name: 'Night',  el: 35, az: 60,  sunCol: '#9db8e8', sunInt: 0.35, sunGlow: 0.5, hemiInt: 0.22, hemiSky: '#223350', hemiGnd: '#141a14',
     fogCol: '#0c1626', fogNear: 80, fogFar: 720, top: '#050a18', hor: '#16233a', exposure: 0.95, streetEm: 2.6, winEm: 1.35, envInt: 0.16, night: 1, cloud: '#2c3a58' },
 ];
+// weather: clear / light rain / heavy rain (wet surfaces, rain, grip)
+const WEATHERS = [
+  { name: 'Clear', wet: 0, rain: 0, fogMul: 1, gripMul: 1 },
+  { name: 'Light rain', wet: 0.55, rain: 0.45, fogMul: 0.7, gripMul: 0.85 },
+  { name: 'Heavy rain', wet: 1, rain: 1, fogMul: 0.48, gripMul: 0.68 },
+];
+let weatherIdx = 0, wetCur = 0;
+const rainFogCol = new THREE.Color('#8794a2');
+function setWeather(i, snap = false) {
+  weatherIdx = ((i % WEATHERS.length) + WEATHERS.length) % WEATHERS.length;
+  if (snap) wetCur = WEATHERS[weatherIdx].wet;
+  if (rainGain && AC) rainGain.gain.setTargetAtTime(WEATHERS[weatherIdx].rain * 0.12, AC.currentTime, 0.5);
+  document.querySelectorAll('.wxBtn').forEach(b => b.classList.toggle('on', +b.dataset.wx === weatherIdx));
+  todLastLabel = '';
+  flashMsg('Weather: ' + WEATHERS[weatherIdx].name + ' — V changes weather');
+}
 let todIdx = 0;
 const curSunDir = new THREE.Vector3(-0.52, 0.66, 0.34).normalize();
 let nightF = 0;
@@ -104,21 +120,29 @@ function applyTod(dt) {
   curSunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize();
   sun.intensity = todCur.sunInt; sun.color.copy(todCur.sunCol);
   hemi.intensity = todCur.hemiInt; hemi.color.copy(todCur.hemiSky); hemi.groundColor.copy(todCur.hemiGnd);
-  scene.fog.color.copy(todCur.fogCol); scene.fog.near = todCur.fogNear; scene.fog.far = todCur.fogFar;
-  renderer.toneMappingExposure = todCur.exposure;
+  wetCur += (WEATHERS[weatherIdx].wet - wetCur) * Math.min(1, dt * 0.7 + (dt > 2 ? 1 : 0));
+  const fogScale = 1 - (1 - WEATHERS[weatherIdx].fogMul) * wetCur;
+  scene.fog.color.copy(todCur.fogCol).lerp(rainFogCol, wetCur * 0.4);
+  scene.fog.near = todCur.fogNear * fogScale; scene.fog.far = todCur.fogFar * fogScale;
+  sun.intensity *= 1 - wetCur * 0.5;
+  renderer.toneMappingExposure = todCur.exposure * (1 - wetCur * 0.1);
   const su = W.skyUniforms;
   su.topColor.value.copy(todCur.top); su.horizonColor.value.copy(todCur.hor);
   su.sunColor.value.copy(todCur.sunCol); su.sunGlow.value = todCur.sunGlow;
   su.sunDir.value.copy(curSunDir);
   W.lampHeadMat.emissiveIntensity = todCur.streetEm;
   for (const m of W.facadeMats) m.emissiveIntensity = todCur.winEm;
-  W.starMat.opacity = todCur.night * 0.9;
+  W.starMat.opacity = todCur.night * 0.9 * (1 - wetCur * 0.85);
+  if (W.neonMats) { const ns = (0.28 + todCur.night * 2.3) * (1 + wetCur * 0.3); for (const m of W.neonMats) m.color.setRGB(ns, ns, ns); }
+  if (W.streakMats) for (const m of W.streakMats) m.opacity = todCur.night * wetCur * 0.8;
+  if (W.roadMat) { W.roadMat.roughness = 0.96 - wetCur * 0.62; W.roadMat.metalness = wetCur * 0.14; W.roadMat.envMapIntensity = 0.45 + wetCur * 1.6; }
+  if (W.cityGroundMat) { W.cityGroundMat.roughness = 0.97 - wetCur * 0.52; W.cityGroundMat.envMapIntensity = 0.4 + wetCur * 1.3; }
   if (W.beaconMat) W.beaconMat.emissiveIntensity = todCur.night * 2.6 * (Math.sin(performance.now() * 0.003) > 0.15 ? 1 : 0.08);
   if (W.cloudMats) for (const m of W.cloudMats) m.color.copy(todCur.cloud);
   if ('environmentIntensity' in scene) scene.environmentIntensity = todCur.envInt;
   nightF = todCur.night;
   for (const m of trafficGlowMats) m.opacity = nightF * 0.85;
-  const label = CAMS[camIdx] + ' · ' + TOD[todIdx].name;
+  const label = CAMS[camIdx] + ' · ' + TOD[todIdx].name + (weatherIdx ? ' · ' + WEATHERS[weatherIdx].name : '');
   if (label !== todLastLabel) { todLastLabel = label; $('camName').textContent = label; }
 }
 function cycleTod() {
@@ -279,6 +303,8 @@ addEventListener('keydown', e => {
   ensureAudio();
   if (e.code === 'KeyC') cycleCamera();
   if (e.code === 'KeyT') cycleTod();
+  if (e.code === 'KeyV') setWeather(weatherIdx + 1);
+  if (e.code === 'KeyX' && mode === 'drive') toggleTour();
   if (e.code === 'KeyG' || e.code === 'Tab') { e.preventDefault(); mode === 'drive' ? enterGarage() : exitGarage(); }
   if (e.code === 'KeyR' && mode === 'drive') resetToRoad();
   if (e.code === 'KeyL' && headlights) toggleLights();
@@ -387,7 +413,7 @@ function physicsStep(dt, inp) {
   _F.set(-sin2, 0, -cos2); _R.set(cos2, 0, -sin2);
   vF = P.vel.dot(_F);
   const vR = P.vel.dot(_R);
-  const gripRate = inp.handbrake ? 1.15 : def.grip * 0.9 * (0.9 + (def.aero || 0.4) * Math.pow(Math.abs(vF) / vmax, 2) * 1.7) * surfGrip;
+  const gripRate = (inp.handbrake ? 1.15 : def.grip * 0.9 * (0.9 + (def.aero || 0.4) * Math.pow(Math.abs(vF) / vmax, 2) * 1.7) * surfGrip) * (1 - 0.34 * wetCur);
   P.vel.addScaledVector(_R, -vR * (1 - Math.exp(-gripRate * dt)));
 
   P.pos.x += P.vel.x * dt;
@@ -424,6 +450,19 @@ function physicsStep(dt, inp) {
   const rr = Math.hypot(P.pos.x, P.pos.z);
   if (rr > 1470) { const s = 1470 / rr; P.pos.x *= s; P.pos.z *= s; P.vel.multiplyScalar(0.98); }
 
+  // drift scoring (shared by live loop and QA sims)
+  {
+    const vs = Math.abs(vF), vl = Math.abs(vR);
+    if (vs > 9 && vl > 2.1 && vl > vs * 0.15) {
+      P._driftT = 0; P._driftChain = Math.min(5, (P._driftChain || 1) + dt * 0.4);
+      P._driftScore = (P._driftScore || 0) + vl * vs * dt * 2.4 * P._driftChain;
+      P._driftShow = 1.8;
+    } else {
+      P._driftT = (P._driftT || 0) + dt;
+      if (P._driftT > 1.4) P._driftChain = 1;
+      P._driftShow = Math.max(0, (P._driftShow || 0) - dt);
+    }
+  }
   return { vF, vR, offroad };
 }
 
@@ -469,7 +508,7 @@ function resetToRoad() {
 }
 
 // ---------- cameras ----------
-const CAMS = ['Chase', 'Near', 'Hood'];
+const CAMS = ['Chase', 'Near', 'Hood', 'Cockpit'];
 let camIdx = 0;
 const camPos = new THREE.Vector3(6, 4, 10);
 const camLook = new THREE.Vector3();
@@ -486,6 +525,14 @@ function snapCamera() {
 }
 function driveCamera(dt, vF, tNow) {
   const fx = -Math.sin(P.heading), fz = -Math.cos(P.heading);
+  if (CAMS[camIdx] === 'Cockpit') {
+    const local = new THREE.Vector3(-0.38, 1.17, P.built ? P.built.length * 0.05 : 0.2);
+    const wp = carGroup.localToWorld(local.clone());
+    camera.position.copy(wp);
+    camera.lookAt(wp.x + fx * 26, wp.y - 1.7, wp.z + fz * 26);
+    if (Math.abs(camera.fov - 66) > 0.05) { camera.fov = 66; camera.updateProjectionMatrix(); }
+    return;
+  }
   if (CAMS[camIdx] === 'Hood') {
     const local = new THREE.Vector3(0, 1.22, -(P.built ? P.built.length * 0.18 : 1));
     const wp = carGroup.localToWorld(local.clone());
@@ -563,11 +610,12 @@ function buildGarageUI() {
     list.appendChild(card);
   });
   $('driveBtn').onclick = () => { ensureAudio(); exitGarage(); };
+  document.querySelectorAll('.wxBtn').forEach(b => b.onclick = () => { ensureAudio(); setWeather(+b.dataset.wx); });
 }
 
 // ---------- engine audio ----------
 let AC = null, engOsc = null, engSub = null, engGain = null, engFilter = null, muted = false;
-let windGain = null, skidGain = null, intakeGain = null, intakeFilter = null;
+let windGain = null, skidGain = null, intakeGain = null, intakeFilter = null, rainGain = null;
 function ensureAudio() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try {
@@ -594,6 +642,9 @@ function ensureAudio() {
     intakeFilter = AC.createBiquadFilter(); intakeFilter.type = 'lowpass'; intakeFilter.frequency.value = 500;
     intakeGain = AC.createGain(); intakeGain.gain.value = 0;
     mkNoise().connect(intakeFilter); intakeFilter.connect(intakeGain); intakeGain.connect(AC.destination);
+    const lpRain = AC.createBiquadFilter(); lpRain.type = 'lowpass'; lpRain.frequency.value = 900;
+    rainGain = AC.createGain(); rainGain.gain.value = WEATHERS[weatherIdx].rain * 0.12;
+    mkNoise().connect(lpRain); lpRain.connect(rainGain); rainGain.connect(AC.destination);
   } catch (e) { AC = null; }
 }
 function toggleMute() {
@@ -672,7 +723,128 @@ function hudUpdate(vF, throttle) {
   $('gear').textContent = vF < -0.5 ? 'R' : (kmh < 1 ? 'N' : gear);
   $('rpmFill').style.width = (rpm * 100).toFixed(1) + '%';
   $('rpmFill').style.background = rpm > 0.85 ? '#ff5a3c' : rpm > 0.65 ? '#ffb03a' : '#4fe3c0';
+  const dr = $('drift');
+  if (dr) {
+    const show = (P._driftShow || 0) > 0 && (P._driftScore || 0) > 0;
+    dr.classList.toggle('hidden', !show);
+    if (show) {
+      $('driftScore').textContent = Math.round(P._driftScore);
+      $('driftChain').textContent = '×' + (P._driftChain || 1).toFixed(1) + ' CHAIN';
+    }
+  }
   return rpm;
+}
+
+// ---------- rain, tyre smoke, movie tour ----------
+const RAIN_MAX = 2600;
+const rainTex = (() => {
+  const c = document.createElement('canvas'); c.width = 16; c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,0)');
+  gr.addColorStop(0.7, 'rgba(255,255,255,0.6)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(7, 0, 2, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const rainPos = new Float32Array(RAIN_MAX * 3);
+const rainSpd = new Float32Array(RAIN_MAX);
+for (let i = 0; i < RAIN_MAX; i++) {
+  rainPos[i * 3] = (Math.random() - 0.5) * 70;
+  rainPos[i * 3 + 1] = Math.random() * 45;
+  rainPos[i * 3 + 2] = (Math.random() - 0.5) * 70;
+  rainSpd[i] = 24 + Math.random() * 10;
+}
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.PointsMaterial({ size: 0.55, map: rainTex, transparent: true, opacity: 0, depthWrite: false, color: '#cfe0ef', sizeAttenuation: true });
+const rainPts = new THREE.Points(rainGeo, rainMat);
+rainPts.frustumCulled = false; rainPts.visible = false;
+scene.add(rainPts);
+let rainLevel = 0;
+function updateRain(dt) {
+  rainLevel += (WEATHERS[weatherIdx].rain - rainLevel) * Math.min(1, dt * 2.2);
+  rainPts.visible = rainLevel > 0.02;
+  if (!rainPts.visible) return;
+  rainMat.opacity = rainLevel * 0.42;
+  rainGeo.setDrawRange(0, Math.floor(RAIN_MAX * (0.25 + rainLevel * 0.75)));
+  const fall = (26 + rainLevel * 16) * dt;
+  for (let i = 0; i < RAIN_MAX; i++) {
+    let y = rainPos[i * 3 + 1] - rainSpd[i] * dt - fall * 0.3;
+    if (y < 0) y += 45;
+    rainPos[i * 3 + 1] = y;
+    rainPos[i * 3] -= dt * 2.5 * rainLevel;
+    if (rainPos[i * 3] < -35) rainPos[i * 3] += 70;
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+  rainPts.position.set(camera.position.x, Math.max(camera.position.y - 20, 0), camera.position.z);
+}
+const smokePool = [];
+for (let i = 0; i < 36; i++) {
+  const sm = new THREE.SpriteMaterial({ map: glowTex, color: '#9aa0a4', transparent: true, opacity: 0, depthWrite: false });
+  const sp = new THREE.Sprite(sm); sp.scale.set(0.7, 0.7, 1); sp.visible = false; scene.add(sp);
+  smokePool.push({ sp, life: 0, vx: 0, vy: 0, vz: 0 });
+}
+let smokeIdx = 0;
+const _wv = new THREE.Vector3();
+function updateSmoke(dt) {
+  const slipping = (P._driftShow || 0) > 0.4 && Math.abs(P._vLat || 0) > 2.4;
+  if (slipping && P.built) {
+    for (const w of P.built.rig) {
+      if (w.front) continue;
+      w.spinner.getWorldPosition(_wv);
+      const s = smokePool[smokeIdx++ % smokePool.length];
+      s.life = 0.75; s.sp.visible = true;
+      s.sp.position.set(_wv.x, _wv.y + 0.15, _wv.z);
+      s.vx = (Math.random() - 0.5) * 1.2; s.vy = 0.9 + Math.random() * 0.7; s.vz = (Math.random() - 0.5) * 1.2;
+      s.sp.scale.set(0.7, 0.7, 1);
+    }
+  }
+  for (const s of smokePool) {
+    if (s.life <= 0) continue;
+    s.life -= dt;
+    if (s.life <= 0) { s.sp.visible = false; s.sp.material.opacity = 0; continue; }
+    s.sp.position.x += s.vx * dt; s.sp.position.y += s.vy * dt; s.sp.position.z += s.vz * dt;
+    const k = 1 - s.life / 0.75;
+    const sc = 0.7 + k * 1.9; s.sp.scale.set(sc, sc, 1);
+    s.sp.material.opacity = 0.32 * (1 - k);
+  }
+}
+let tourOn = false, tourS = 0, tourAngle = 0;
+function toggleTour() {
+  if (tourOn) { tourOn = false; snapCamera(); flashMsg('Tour ended — you have the wheel'); return; }
+  let best = Infinity, bi = 0;
+  ringPath.samples.forEach((smpl, i) => { const d = (smpl.x - P.pos.x) ** 2 + (smpl.z - P.pos.z) ** 2; if (d < best) { best = d; bi = i; } });
+  tourS = ringPath.cum[bi];
+  tourAngle = Math.atan2(camera.position.x - P.pos.x, camera.position.z - P.pos.z);
+  tourOn = true;
+  flashMsg('Movie tour — press WASD or X to take over');
+}
+function tourStep(dt, tNow) {
+  if (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || keys.Space) {
+    tourOn = false; snapCamera(); flashMsg('You have the wheel'); return;
+  }
+  const speed = 11;
+  tourS += speed * dt;
+  const p = ringPath.at(tourS), pa = ringPath.at(tourS + 9), pb = ringPath.at(tourS - 9);
+  const rx = -p.dz, rz = p.dx;
+  P.pos.set(p.x + rx * 3.0, 0, p.z + rz * 3.0);
+  P.heading = Math.atan2(-p.dx, -p.dz);
+  const fx = -Math.sin(P.heading), fz = -Math.cos(P.heading);
+  P.vel.set(fx * speed, 0, fz * speed);
+  P.dist = tourS;
+  let dH = Math.atan2(-pa.dx, -pa.dz) - Math.atan2(-pb.dx, -pb.dz);
+  while (dH > Math.PI) dH -= 2 * Math.PI;
+  while (dH < -Math.PI) dH += 2 * Math.PI;
+  P.steer = clamp(dH * 1.4, -0.8, 0.8);
+  P.yawRate = 0;
+  poseCar(dt, speed, 0);
+  tourAngle += dt * 0.1;
+  const r = 14 + Math.sin(tNow * 0.11) * 3.5;
+  const hh = P.ySm + 3.4 + Math.sin(tNow * 0.19 + 1.3) * 1.9;
+  camera.position.set(P.pos.x + Math.sin(tourAngle) * r, hh, P.pos.z + Math.cos(tourAngle) * r);
+  camera.lookAt(P.pos.x, P.ySm + 1.15, P.pos.z);
+  if (Math.abs(camera.fov - 55) > 0.05) { camera.fov += (55 - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix(); }
 }
 
 // ---------- main loop ----------
@@ -685,12 +857,15 @@ function loop(now) {
   last = now;
   const tNow = now / 1000;
   updateWorld(dt);
+  updateRain(dt); updateSmoke(dt);
   for (const t of traffic) trafficPose(t, dt);
 
   applyTod(Math.min(dt, 0.05));
   const inp = input();
   let vF = P.vel.length() * Math.sign(P.vel.dot(new THREE.Vector3(-Math.sin(P.heading), 0, -Math.cos(P.heading))) || 1);
   if (mode === 'drive') {
+    if (tourOn) { tourStep(Math.max(dt, 1e-4), tNow); }
+    else {
     // fixed-step accumulator: stable physics at any frame rate
     acc += Math.min(dt, 0.25);
     const prevV = vF;
@@ -707,6 +882,7 @@ function loop(now) {
     const aEst = (vF - prevV) / simDt;
     poseCar(Math.max(dt, 1e-4), vF, aEst);
     driveCamera(dt, vF, tNow);
+    }
   } else {
     poseCar(Math.max(dt, 1e-4), 0, 0);
     garageCamera(dt);
@@ -745,14 +921,14 @@ addEventListener('resize', () => {
     snapCamera();
     $('loading').classList.add('done');
     setTimeout(() => $('loading').remove(), 900);
-    flashMsg('Press ENTER or DRIVE to roll out');
+    flashMsg('Press ENTER to roll out · T time · V weather · X tour');
   } catch (e) {
     $('loading').querySelector('p').textContent = 'Failed to load cars: ' + e.message;
     console.error(e);
   }
   window.__P = P; window.__traffic = traffic; window.__snap = snapCamera; window.__ring = ringPath; window.__trafficPose = trafficPose; window.__h = heightAt; window.__nr = nearestRoad; window.__cam = camera;
   window.__cycleCar = d => cycleGarageCar(d);
-  window.__todSnap = i => { todIdx = ((i % TOD.length) + TOD.length) % TOD.length; todLastLabel = ''; applyTod(10); };
+  window.__todSnap = i => { todIdx = ((i % TOD.length) + TOD.length) % TOD.length; todLastLabel = ''; applyTod(10); }; window.__weather = i => setWeather(i, true);
   window.__sim = (secs, inp) => {
     const n = Math.round(secs * 60); let r = { vF: 0 };
     for (let i = 0; i < n; i++) r = physicsStep(STEP, inp);
