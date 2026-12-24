@@ -1,7 +1,7 @@
 // Studio Drive — car registry + GLB loader with wheel steering/spin rig.
 // Each GLB is yaw-normalised so the car faces -Z (three.js convention),
 // grounded at y=0, centred at the origin. Wheel corner groups are reparented
-// into steer pivots; spinner groups rotate about the axle (local X).
+// into steer pivots; spinners rotate about the axle axis (per-car, yaw-corrected).
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 
@@ -178,6 +178,12 @@ export async function loadCar(def) {
     const spinner = new THREE.Group();
     spinner.name = 'SD_SPIN_' + corner;
     pivot.add(spinner);
+    // Spin axis in pivot (wrap) space that maps to world +X (the axle) after
+    // the yawFix rotation. rotation.x alone is wrong for cars whose GLB
+    // length runs along X: local X is longitudinal there, so the wheel
+    // tumbles end-over-end instead of rolling.
+    const _ax = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -def.yawFix);
+    spinner.userData.spinAx = _ax.x; spinner.userData.spinAy = _ax.y; spinner.userData.spinAz = _ax.z;
     wrap.add(pivot);
     for (const nd of nodes) spinner.attach(nd);
     const size = ub.getSize(new THREE.Vector3());
@@ -219,6 +225,7 @@ export function collectRig(group) {
       const spinner = o.children.find(c => c.name.startsWith('SD_SPIN_'));
       if (spinner) rig.push({
         pivot: o, spinner, front: corner[0] === 'F',
+        spinAxis: new THREE.Vector3(spinner.userData.spinAx ?? 1, spinner.userData.spinAy ?? 0, spinner.userData.spinAz ?? 0),
         radius: o.userData.radius || 0.35,
         z: o.userData.nz ?? o.position.z, x: o.userData.nx ?? o.position.x,
       });

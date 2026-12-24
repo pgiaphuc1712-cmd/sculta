@@ -42,6 +42,12 @@ export function baseHeight(x, z) {
   const dx = Math.max(Math.abs(x) - 300, 0), dz = Math.max(Math.abs(z) - 300, 0);
   const dc = Math.hypot(dx, dz);
   h *= sstep(300, 435, dc);
+  // harbour pad: levelled container yard on the south-east shore
+  {
+    const px = Math.max(700 - x, 0, x - 1020), pz = Math.max(1060 - z, 0, z - 1200);
+    const pd = Math.hypot(px, pz);
+    if (pd < 35) h = lerp(h, 1.1, 1 - sstep(0, 35, pd));
+  }
   return h;
 }
 
@@ -82,6 +88,9 @@ const ROAD_DEFS = [
   { id: 'west', width: 9, pts: curvePts([[-290, 0], [-480, 10], [-620, 40], [-800, 90], [-960, 180], [-1150, 300]]) },
   { id: 'coast', width: 8, pts: curvePts([[-1280, 1010], [-850, 915], [-400, 960], [0, 950], [400, 910], [820, 970], [1280, 1020]]) },
   { id: 'pass', width: 7.5, pts: curvePts([[620, -340], [745, -415], [880, -505], [845, -640], [845, -665], [965, -705], [905, -845], [905, -868], [1045, -885], [1015, -1015], [1125, -1085], [1190, -1185]]) },
+  { id: 'airport', width: 26, pts: curvePts([[-1300, 560], [-825, 560], [-350, 560]]) },
+  { id: 'airportlink', width: 7, pts: curvePts([[-350, 560], [-180, 562], [2, 560]]) },
+  { id: 'harbourlink', width: 7, pts: curvePts([[880, 982], [878, 1040], [876, 1105]]) },
 ];
 
 // ---------- road samples + spatial hash ----------
@@ -145,8 +154,11 @@ export function nearestRoad(x, z) {
 }
 
 export function heightAt(x, z) {
-  const dx = Math.max(Math.abs(x) - 300, 0), dz = Math.max(Math.abs(z) - 300, 0);
-  if (Math.hypot(dx, dz) < 300) return 0; // city plateau exact
+  const dx = Math.max(Math.abs(x) - 460, 0), dz = Math.max(Math.abs(z) - 460, 0);
+  if (Math.hypot(dx, dz) < 200) { // city plateau — but keep road ribbons seated on the ground
+    const nr = nearestRoad(x, z);
+    return nr.d < 30 ? lerp(nr.h, 0, sstep(7.5, 24, nr.d)) : 0;
+  }
   const b = baseHeight(x, z);
   const nr = nearestRoad(x, z);
   if (nr.d < 30) return lerp(nr.h, b, sstep(7.5, 24, nr.d));
@@ -181,37 +193,37 @@ function cityGroundTexture() {
   // 620 m across 4096 px: streets every 46 m, street width 10 m
   const S = 4096;
   return canvasTex(S, S, (g) => {
-    const pxm = S / 620, sw = 10 * pxm;
+    const pxm = S / 940, sw = 10 * pxm;
     g.fillStyle = '#5b6066'; g.fillRect(0, 0, S, S); // sidewalk base
     // per-block paving tint variation
-    for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) {
-      const bx = (-253 + i * 46 + 310) * pxm, bz = (-253 + j * 46 + 310) * pxm, bs = 35 * pxm;
+    for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) {
+      const bx = (-437 + i * 46 + 470) * pxm, bz = (-437 + j * 46 + 470) * pxm, bs = 35 * pxm;
       g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.07)';
       g.fillRect(bx - bs / 2, bz - bs / 2, bs, bs);
     }
     // street beds (kerb band) then asphalt; streets aligned so block centres fall at -253 + k*46
     g.fillStyle = '#767c82';
-    for (let k = 0; k <= 13; k++) {
-      const wx = -276 + k * 46, px = (wx + 310) * pxm, bw2 = 14 * pxm;
+    for (let k = 0; k <= 20; k++) {
+      const wx = -460 + k * 46, px = (wx + 470) * pxm, bw2 = 14 * pxm;
       g.fillRect(px - bw2 / 2, 0, bw2, S);
       g.fillRect(0, px - bw2 / 2, S, bw2);
     }
     g.fillStyle = '#2f3338';
-    for (let k = 0; k <= 13; k++) {
-      const wx = -276 + k * 46, px = (wx + 310) * pxm;
+    for (let k = 0; k <= 20; k++) {
+      const wx = -460 + k * 46, px = (wx + 470) * pxm;
       g.fillRect(px - sw / 2, 0, sw, S);
       g.fillRect(0, px - sw / 2, S, sw);
     }
     // double yellow centre lines
     g.fillStyle = 'rgba(194,161,58,0.8)';
     const lw = Math.max(1.5, 0.32 * pxm);
-    for (let k = 0; k <= 13; k++) {
-      const wx = -276 + k * 46, px = (wx + 310) * pxm;
+    for (let k = 0; k <= 20; k++) {
+      const wx = -460 + k * 46, px = (wx + 470) * pxm;
       g.fillRect(px - 0.55 * pxm - lw / 2, 0, lw, S); g.fillRect(px + 0.55 * pxm - lw / 2, 0, lw, S);
       g.fillRect(0, px - 0.55 * pxm - lw / 2, S, lw); g.fillRect(0, px + 0.55 * pxm - lw / 2, S, lw);
     }
     // plaza roundabout paving
-    const pc = 310 * pxm;
+    const pc = 470 * pxm;
     g.fillStyle = '#7d838a';
     g.beginPath(); g.arc(pc, pc, 25 * pxm, 0, 7); g.fill();
     g.strokeStyle = '#a8adb2'; g.lineWidth = 0.6 * pxm;
@@ -221,10 +233,10 @@ function cityGroundTexture() {
     // zebra crosswalks at intersections
     g.fillStyle = 'rgba(235,238,240,0.72)';
     const cw = 2.4 * pxm;
-    for (let a = 0; a <= 13; a++) for (let b = 0; b <= 13; b++) {
-      const wx = -276 + a * 46, wz = -276 + b * 46;
+    for (let a = 0; a <= 20; a++) for (let b = 0; b <= 20; b++) {
+      const wx = -460 + a * 46, wz = -460 + b * 46;
       if (Math.abs(wx) < 24 && Math.abs(wz) < 24) continue; // plaza
-      const ix = (wx + 310) * pxm, iz = (wz + 310) * pxm;
+      const ix = (wx + 470) * pxm, iz = (wz + 470) * pxm;
       for (let x = ix - sw / 2 + 0.4 * pxm; x < ix + sw / 2 - 0.6 * pxm; x += 1.3 * pxm) {
         g.fillRect(x, iz - sw / 2 - cw, 0.7 * pxm, cw);
         g.fillRect(x, iz + sw / 2, 0.7 * pxm, cw);
@@ -328,7 +340,7 @@ export function buildWorld(scene, maxAniso = 8) {
   const colors = new Float32Array(pos.count * 3);
   const cSand = new THREE.Color('#c2a878'), cSandWet = new THREE.Color('#8a7a5c');
   const cGrassA = new THREE.Color('#5f8f4b'), cGrassB = new THREE.Color('#7fae57'), cDry = new THREE.Color('#9aa05e');
-  const cRock = new THREE.Color('#7e7a73'), cSnow = new THREE.Color('#d5dbdd');
+  const cRock = new THREE.Color('#7e7a73'), cSnow = new THREE.Color('#d5dbdd'), cConcrete = new THREE.Color('#9a9a94');
   const nrm = tg.attributes.normal, tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ny = nrm.getY(i);
@@ -336,6 +348,7 @@ export function buildWorld(scene, maxAniso = 8) {
     tmp.copy(cGrassA).lerp(cGrassB, moist);
     if (fbm(x * 0.002 - 3, z * 0.002 + 6) > 0.62) tmp.lerp(cDry, 0.55);
     tmp.lerp(cSand, sstep(1.6, 0.3, y) * sstep(720, 960, z)); // beaches only on the south shore
+    { const ppx = Math.max(700 - x, 0, x - 1020), ppz = Math.max(1060 - z, 0, z - 1200); const ppd = Math.hypot(ppx, ppz); if (ppd < 35) tmp.lerp(cConcrete, (1 - sstep(0, 35, ppd)) * 0.85); }
     tmp.lerp(cSandWet, sstep(-0.4, -2.4, y));
     tmp.lerp(cRock, sstep(0.86, 0.68, ny) * 0.9 + sstep(38, 62, y) * 0.55);
     tmp.lerp(cSnow, sstep(78, 105, y) * sstep(0.9, 0.75, ny));
@@ -389,7 +402,7 @@ export function buildWorld(scene, maxAniso = 8) {
   }
 
   // city ground + buildings
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(620, 620), new THREE.MeshStandardMaterial({ map: cityGroundTexture(), roughness: 0.97 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(940, 940), new THREE.MeshStandardMaterial({ map: cityGroundTexture(), roughness: 0.97 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = 0.03; ground.receiveShadow = true;
   scene.add(ground);
 
@@ -456,8 +469,8 @@ export function buildWorld(scene, maxAniso = 8) {
     const nt = 3 + (rnd() * 3 | 0);
     for (let k = 0; k < nt; k++) parkTrees.push({ x: cx + (rnd() - 0.5) * 30, z: cz + (rnd() - 0.5) * 30, s: 0.85 + rnd() * 0.9, r: rnd() * 6.28, c: rnd(), c2: rnd() });
   }
-  for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) {
-    const cx = -253 + i * 46, cz = -253 + j * 46;
+  for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) {
+    const cx = -437 + i * 46, cz = -437 + j * 46;
     if (Math.abs(cx) < 30 && Math.abs(cz) < 30) continue; // spawn plaza
     if (cx === 23 && cz === -161) continue; // landmark tower site
     if ((i * 7 + j * 11) % 13 === 0) { addPark(cx, cz); continue; }
@@ -567,9 +580,9 @@ export function buildWorld(scene, maxAniso = 8) {
     }
   }
   // city street lamps at intersection corners
-  for (let k1 = 0; k1 <= 13; k1++) for (let k2 = 0; k2 <= 13; k2++) {
-    const sx = -276 + k1 * 46, sz = -276 + k2 * 46;
-    if (Math.abs(sx) > 300 || Math.abs(sz) > 300) continue;
+  for (let k1 = 0; k1 <= 20; k1++) for (let k2 = 0; k2 <= 20; k2++) {
+    const sx = -460 + k1 * 46, sz = -460 + k2 * 46;
+    if (Math.abs(sx) > 470 || Math.abs(sz) > 470) continue;
     lampPts.push([sx + 7, sz + 7, 0, 1], [sx - 7, sz - 7, 0, 1]);
   }
   const poleG = new THREE.CylinderGeometry(0.07, 0.1, 7.5, 6); poleG.translate(0, 3.75, 0);
@@ -587,6 +600,134 @@ export function buildWorld(scene, maxAniso = 8) {
   poles.castShadow = true;
   scene.add(poles, heads);
 
+  // airport (runway road def) + harbour + coast-road houses
+  {
+    const hangarMat = new THREE.MeshStandardMaterial({ color: '#7a8288', roughness: 0.8, metalness: 0.25 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: '#22262b', roughness: 0.9 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: '#e8eaec', roughness: 0.8 });
+    const addBox = (x, z, w, h, d, mat, ry = 0) => {
+      const c = Math.cos(ry), sn = Math.sin(ry);
+      const ex = (Math.abs(w * c) + Math.abs(d * sn)) / 2, ez = (Math.abs(w * sn) + Math.abs(d * c)) / 2;
+      const baseY = Math.min(heightAt(x - ex, z - ez), heightAt(x + ex, z - ez), heightAt(x - ex, z + ez), heightAt(x + ex, z + ez)) - 0.3;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, baseY + h / 2, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true;
+      scene.add(m);
+      colliders.push({ x0: x - ex, x1: x + ex, z0: z - ez, z1: z + ez });
+      return m;
+    };
+    for (const hx of [-1080, -980, -880]) {
+      addBox(hx, 515, 44, 13, 30, hangarMat);
+      addBox(hx, 530.4, 30, 9, 0.8, darkMat);
+    }
+    {
+      const tx = -720, tz = 515, ty = heightAt(tx, tz);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3, 17, 10), hangarMat);
+      shaft.position.set(tx, ty + 8.5, tz); shaft.castShadow = true; scene.add(shaft);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(7, 3.2, 7), darkMat);
+      cab.position.set(tx, ty + 18.6, tz); cab.castShadow = true; scene.add(cab);
+      colliders.push({ x0: tx - 3, x1: tx + 3, z0: tz - 3, z1: tz + 3 });
+    }
+    for (const [fx, fz] of [[-640, 522], [-622, 522]]) {
+      const fy = heightAt(fx, fz);
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 6, 14), whiteMat);
+      tank.position.set(fx, fy + 3, fz); tank.castShadow = true; tank.receiveShadow = true; scene.add(tank);
+      colliders.push({ x0: fx - 4.5, x1: fx + 4.5, z0: fz - 4.5, z1: fz + 4.5 });
+    }
+    const ad = new THREE.Object3D();
+    const dashes = new THREE.InstancedMesh(new THREE.BoxGeometry(14, 0.08, 0.9), whiteMat, 24);
+    for (let i = 0; i < 24; i++) {
+      const x = -1240 + i * 40;
+      ad.position.set(x, heightAt(x, 560) + 0.1, 560); ad.rotation.set(0, 0, 0); ad.scale.set(1, 1, 1); ad.updateMatrix();
+      dashes.setMatrixAt(i, ad.matrix);
+    }
+    scene.add(dashes);
+    for (const tx2 of [-1288, -362]) {
+      const th = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 22), whiteMat);
+      th.position.set(tx2, heightAt(tx2, 560) + 0.1, 560); scene.add(th);
+    }
+    const edgePts = [];
+    for (let x = -1290; x <= -360; x += 45) edgePts.push([x, 545.5], [x, 574.5]);
+    const edgeLights = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 8, 6), lampHeadMat, edgePts.length);
+    edgePts.forEach((pt, i) => {
+      ad.position.set(pt[0], heightAt(pt[0], pt[1]) + 0.45, pt[1]); ad.rotation.set(0, 0, 0); ad.scale.set(1, 1, 1); ad.updateMatrix();
+      edgeLights.setMatrixAt(i, ad.matrix);
+    });
+    scene.add(edgeLights);
+
+    // roadside houses along the coast road
+    const houseMats = ['#b09a7a', '#8a7f74', '#a8a29a', '#96796a', '#7d8a94'].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }));
+    const roofMatH = new THREE.MeshStandardMaterial({ color: '#5d4a3a', roughness: 1 });
+    const coastDef = ROAD_DEFS.find(d => d.id === 'coast');
+    let houseIdx = 0;
+    for (let i = 6; i < coastDef.samples.length - 6; i += 10) {
+      const smp = coastDef.samples[i]; if (!smp) continue;
+      const sgn = (houseIdx++ % 2 === 0) ? 1 : -1;
+      const hx = smp.x - smp.dz * sgn * 15, hz = smp.z + smp.dx * sgn * 15;
+      const hy = heightAt(hx, hz);
+      if (hy < 0.6 || hy > 30) continue;
+      const gr = gradientAt(hx, hz); if (Math.hypot(gr.x, gr.z) > 0.3) continue;
+      const ry = Math.atan2(smp.dx, smp.dz);
+      const hw2 = 8, hd2 = 6.5, hh2 = 3.6;
+      const house = new THREE.Mesh(new THREE.BoxGeometry(hw2, hh2, hd2), houseMats[(rnd() * houseMats.length) | 0]);
+      house.position.set(hx, hy + hh2 / 2 - 0.1, hz); house.rotation.y = ry; house.castShadow = true; house.receiveShadow = true;
+      scene.add(house);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 2.3, 4), roofMatH);
+      roof.position.set(hx, hy + hh2 + 1.05, hz); roof.rotation.y = ry + Math.PI / 4; roof.scale.set(6.1, 1, 5.0); roof.castShadow = true;
+      scene.add(roof);
+      const cc2 = Math.cos(ry), cs2 = Math.sin(ry);
+      const ex2 = (Math.abs(hw2 * cc2) + Math.abs(hd2 * cs2)) / 2, ez2 = (Math.abs(hw2 * cs2) + Math.abs(hd2 * cc2)) / 2;
+      colliders.push({ x0: hx - ex2, x1: hx + ex2, z0: hz - ez2, z1: hz + ez2 });
+    }
+
+    // harbour: container stacks + pier on the south-east shore
+    const contColors = ['#b0503a', '#3a6b8a', '#4a7a52', '#8a7a3a', '#6a5a7a', '#9a9a9a'];
+    const contSpots = [];
+    let guard2 = 0;
+    while (contSpots.length < 34 && guard2++ < 800) {
+      const x = 720 + rnd() * 260, z = 1080 + rnd() * 100;
+      const h = heightAt(x, z);
+      if (h < 0.7 || h > 4) continue;
+      let ok = true;
+      for (const c of contSpots) if (Math.abs(c.x - x) < 17 && Math.abs(c.z - z) < 11) { ok = false; break; }
+      if (!ok) continue;
+      contSpots.push({ x, z, h, ry: (rnd() < 0.5 ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.04, lvl: rnd() < 0.45 ? 2 : 1 });
+    }
+    {
+      const contMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(12, 2.6, 2.45), new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.3 }), Math.max(1, contSpots.length * 2));
+      const col = new THREE.Color(); let ci = 0;
+      for (const c of contSpots) {
+        for (let l = 0; l < c.lvl; l++) {
+          ad.position.set(c.x, c.h + 1.3 + l * 2.62, c.z); ad.rotation.set(0, c.ry, 0); ad.scale.set(1, 1, 1); ad.updateMatrix();
+          contMesh.setMatrixAt(ci, ad.matrix);
+          contMesh.setColorAt(ci, col.set(contColors[(rnd() * contColors.length) | 0]));
+          ci++;
+        }
+        const alongX = Math.abs(Math.cos(c.ry)) > 0.5;
+        const w2 = alongX ? 12 : 2.45, d2 = alongX ? 2.45 : 12;
+        colliders.push({ x0: c.x - w2 / 2, x1: c.x + w2 / 2, z0: c.z - d2 / 2, z1: c.z + d2 / 2 });
+      }
+      contMesh.count = ci; contMesh.castShadow = true; contMesh.receiveShadow = true;
+      scene.add(contMesh);
+    }
+    {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(10, 1.6, 130), stoneMat);
+      pier.position.set(880, 1.4, 1235); pier.castShadow = true; pier.receiveShadow = true; scene.add(pier);
+      colliders.push({ x0: 875, x1: 885, z0: 1170, z1: 1300 });
+      for (let pz = 1185; pz <= 1290; pz += 25) {
+        for (const px2 of [876, 884]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 3.4, 8), darkMat);
+          post.position.set(px2, 0.4, pz); scene.add(post);
+        }
+      }
+      for (const [bx2, bz2, bry] of [[866, 1242, 0.12], [894, 1272, -0.08], [866, 1296, 0.2]]) {
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.6, 9), whiteMat);
+        hull.position.set(bx2, 0.55, bz2); hull.rotation.y = bry; hull.castShadow = true; scene.add(hull);
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 3), darkMat);
+        cabin.position.set(bx2, 1.9, bz2 - 0.8); cabin.rotation.y = bry; scene.add(cabin);
+      }
+    }
+  }
+
   // trees + rocks (instanced)
   const NT = 6200;
   const trunkG = new THREE.CylinderGeometry(0.16, 0.3, 2.8, 6); trunkG.translate(0, 1.4, 0);
@@ -597,7 +738,8 @@ export function buildWorld(scene, maxAniso = 8) {
   let placed = 0, guard = 0;
   while (placed < NT - 200 && guard++ < NT * 6) {
     const x = (rnd() - 0.5) * 2900, z = (rnd() - 0.5) * 2900;
-    if (Math.abs(x) < 335 && Math.abs(z) < 335) continue;
+    if (Math.abs(x) < 495 && Math.abs(z) < 495) continue;
+    if (x > 680 && x < 1040 && z > 1040 && z < 1220) continue; // harbour yard
     const h = heightAt(x, z);
     if (h < 0.4 || h > 54) continue;
     if (nearestRoad(x, z).d < 13) continue;
@@ -629,7 +771,8 @@ export function buildWorld(scene, maxAniso = 8) {
   let rp = 0; guard = 0;
   while (rp < NR && guard++ < NR * 8) {
     const x = (rnd() - 0.5) * 2900, z = (rnd() - 0.5) * 2900;
-    if (Math.abs(x) < 335 && Math.abs(z) < 335) continue;
+    if (Math.abs(x) < 495 && Math.abs(z) < 495) continue;
+    if (x > 680 && x < 1040 && z > 1040 && z < 1220) continue; // harbour yard
     const h = heightAt(x, z);
     if (h < 0.2 || nearestRoad(x, z).d < 10) continue;
     const s = 0.6 + rnd() * rnd() * 3.2;
@@ -698,4 +841,4 @@ export const miniLines = ROAD_DEFS.map(d => ({
   pts: d.samples.filter((_, i) => i % 3 === 0).map(s => [s.x, s.z]),
   closed: !!d.closed,
 }));
-export const CITY_RECT = 300;
+export const CITY_RECT = 460;

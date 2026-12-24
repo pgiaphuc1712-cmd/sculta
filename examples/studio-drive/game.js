@@ -205,7 +205,7 @@ async function setPlayerCar(def) {
   carGroup.add(built.group);
   attachHeadlights(def, built);
   // reset wheel visuals
-  for (const w of built.rig) { w.pivot.rotation.y = 0; w.spinner.rotation.x = 0; }
+  for (const w of built.rig) { w.pivot.rotation.y = 0; w.spinner.setRotationFromAxisAngle(w.spinAxis, 0); }
   $('hudCar').textContent = def.name;
   $('hudCarSub').textContent = def.sub;
   const st1 = $('carStatus'); if (st1) st1.textContent = '';
@@ -266,7 +266,7 @@ function trafficPose(t, dt) {
   t.group.rotation.x = Math.atan2(hF - hR, wb);
   t.group.rotation.z = Math.atan2(hRt - hL, 1.7);
   t.dist += t.speed * dt;
-  for (const w of t.rig) w.spinner.rotation.x = -t.dist / w.radius;
+  for (const w of t.rig) w.spinner.setRotationFromAxisAngle(w.spinAxis, -t.dist / w.radius);
   t.x = x; t.z = z;
 }
 
@@ -355,11 +355,21 @@ function physicsStep(dt, inp) {
   P.vel.x += -gx * 9.81 * 0.55 * dt;
   P.vel.z += -gz * 9.81 * 0.55 * dt;
 
-  // off-road drag (city streets are paved: always "on-road" downtown)
+  // surface model: tarmac / shoulder / dirt / sand / shallows shape grip + drag
   const rd = nearestRoad(P.pos.x, P.pos.z);
-  const inCity = Math.abs(P.pos.x) < 310 && Math.abs(P.pos.z) < 310;
-  const offroad = !inCity && (!rd.s || rd.d > rd.s.road.width / 2 + 2.5);
-  if (offroad) P.vel.multiplyScalar(Math.exp(-0.55 * dt));
+  const inCity = Math.abs(P.pos.x) < CITY_RECT + 10 && Math.abs(P.pos.z) < CITY_RECT + 10;
+  const onRoad = inCity || (rd.s && rd.d <= rd.s.road.width / 2 + 1);
+  const onShoulder = !onRoad && rd.s && rd.d <= rd.s.road.width / 2 + 3.5;
+  const gy = heightAt(P.pos.x, P.pos.z);
+  const sand = !onRoad && P.pos.z > 700 && gy < 1.8;
+  const shallow = gy < -0.35;
+  let surfGrip = 1, surfDrag = 0;
+  if (shallow) { surfGrip = 0.35; surfDrag = 1.5; }
+  else if (sand) { surfGrip = 0.58; surfDrag = 0.85; }
+  else if (onShoulder) { surfGrip = 0.85; surfDrag = 0.35; }
+  else if (!onRoad) { surfGrip = 0.72; surfDrag = 0.55; }
+  if (surfDrag) P.vel.multiplyScalar(Math.exp(-surfDrag * dt));
+  const offroad = !onRoad;
 
   // handbrake hold: parked car stays parked on a slope
   if (inp.handbrake && !inp.throttle && Math.abs(vF) < 1.2) P.vel.addScaledVector(_F, -vF);
@@ -368,7 +378,8 @@ function physicsStep(dt, inp) {
   let yawT = vF / built.wheelbase * Math.tan(P.steer);
   if (inp.handbrake) yawT *= 1.45;
   yawT = clamp(yawT, -1.7, 1.7);
-  P.yawRate += (yawT - P.yawRate) * Math.min(1, dt * 7.5);
+  const yawResp = lerp(9.5, 5.0, sstep(0, vmax, Math.abs(vF)));
+  P.yawRate += (yawT - P.yawRate) * Math.min(1, dt * yawResp);
   P.heading += P.yawRate * dt;
 
   // lateral grip kill (in the NEW heading frame)
@@ -376,7 +387,7 @@ function physicsStep(dt, inp) {
   _F.set(-sin2, 0, -cos2); _R.set(cos2, 0, -sin2);
   vF = P.vel.dot(_F);
   const vR = P.vel.dot(_R);
-  const gripRate = inp.handbrake ? 1.15 : def.grip * 0.9 * (0.9 + (def.aero || 0.4) * Math.pow(Math.abs(vF) / vmax, 2) * 1.7);
+  const gripRate = inp.handbrake ? 1.15 : def.grip * 0.9 * (0.9 + (def.aero || 0.4) * Math.pow(Math.abs(vF) / vmax, 2) * 1.7) * surfGrip;
   P.vel.addScaledVector(_R, -vR * (1 - Math.exp(-gripRate * dt)));
 
   P.pos.x += P.vel.x * dt;
@@ -443,7 +454,7 @@ function poseCar(dt, vF, aLongEst) {
   // wheels
   for (const w of built.rig) {
     if (w.front) w.pivot.rotation.y = P.steer * 0.92;
-    w.spinner.rotation.x = -P.dist / w.radius;
+    w.spinner.setRotationFromAxisAngle(w.spinAxis, -P.dist / w.radius);
   }
 }
 
@@ -468,6 +479,7 @@ function cycleCamera() {
   flashMsg(CAMS[camIdx] + ' camera');
 }
 function snapCamera() {
+  P.ySm = heightAt(P.pos.x, P.pos.z);
   const fx = -Math.sin(P.heading), fz = -Math.cos(P.heading);
   camPos.set(P.pos.x - fx * 10.5, P.ySm + 3.4, P.pos.z - fz * 10.5);
   camLook.set(P.pos.x, P.ySm + 1.1, P.pos.z);
@@ -495,6 +507,8 @@ function driveCamera(dt, vF, tNow) {
     camera.position.y += (Math.random() - 0.5) * shake * 0.4;
     shake *= Math.exp(-dt * 5);
   }
+  { const minY = heightAt(camera.position.x, camera.position.z) + 0.7;
+    if (camera.position.y < minY) camera.position.y = minY; }
   camera.lookAt(camLook);
   const targetFov = 62 + sstep(0, P.def.topKmh / 3.6, Math.abs(vF)) * 10;
   if (Math.abs(camera.fov - targetFov) > 0.05) { camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
@@ -736,7 +750,7 @@ addEventListener('resize', () => {
     $('loading').querySelector('p').textContent = 'Failed to load cars: ' + e.message;
     console.error(e);
   }
-  window.__P = P; window.__traffic = traffic; window.__snap = snapCamera; window.__ring = ringPath; window.__trafficPose = trafficPose;
+  window.__P = P; window.__traffic = traffic; window.__snap = snapCamera; window.__ring = ringPath; window.__trafficPose = trafficPose; window.__h = heightAt; window.__nr = nearestRoad; window.__cam = camera;
   window.__cycleCar = d => cycleGarageCar(d);
   window.__todSnap = i => { todIdx = ((i % TOD.length) + TOD.length) % TOD.length; todLastLabel = ''; applyTod(10); };
   window.__sim = (secs, inp) => {
