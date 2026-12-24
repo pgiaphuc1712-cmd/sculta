@@ -994,7 +994,7 @@ export function buildWorld(scene, maxAniso = 8) {
     clouds.add(sp);
   }
   scene.add(clouds);
-  return { skyUniforms, lampHeadMat, facadeMats, starMat, cloudMats, beaconMat, roadMat: rMat, cityGroundMat, neonMats, streakMats };
+  return { skyUniforms, lampHeadMat, facadeMats, starMat, cloudMats, beaconMat, roadMat: rMat, cityGroundMat, neonMats, streakMats, terrainMesh: terrain, groundMesh: ground };
 }
 
 export function updateWorld(dt) {

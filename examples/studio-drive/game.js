@@ -296,7 +296,7 @@ function trafficPose(t, dt) {
 
 // ---------- input ----------
 const keys = {};
-const touch = { left: false, right: false, gas: false, brake: false, hb: false };
+const touch = { left: false, right: false, gas: false, brake: false, hb: false, nitro: false };
 addEventListener('keydown', e => {
   if (e.repeat) return;
   keys[e.code] = true;
@@ -306,7 +306,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV') setWeather(weatherIdx + 1);
   if (e.code === 'KeyX' && mode === 'drive') toggleTour();
   if (e.code === 'KeyG' || e.code === 'Tab') { e.preventDefault(); mode === 'drive' ? enterGarage() : exitGarage(); }
-  if (e.code === 'KeyR' && mode === 'drive') resetToRoad();
+  if (e.code === 'KeyR' && mode === 'drive') { if (e.shiftKey) retryHome(); else resetToRoad(); }
   if (e.code === 'KeyL' && headlights) toggleLights();
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyH') $('help').classList.toggle('hidden');
@@ -322,14 +322,35 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-const input = () => ({
-  throttle: (keys.KeyW || keys.ArrowUp || touch.gas) ? 1 : 0,
-  brake: (keys.KeyS || keys.ArrowDown || touch.brake) ? 1 : 0,
-  left: (keys.KeyA || keys.ArrowLeft || touch.left) ? 1 : 0,
-  right: (keys.KeyD || keys.ArrowRight || touch.right) ? 1 : 0,
-  handbrake: (keys.Space || touch.hb) ? 1 : 0,
-});
-for (const [id, prop] of [['tLeft', 'left'], ['tRight', 'right'], ['tGas', 'gas'], ['tBrake', 'brake'], ['tHb', 'hb']]) {
+function gamepadState() {
+  try {
+    const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const gp of gps) {
+      if (!gp) continue;
+      const ax = gp.axes[0] || 0;
+      return {
+        left: Math.max(0, -ax), right: Math.max(0, ax),
+        throttle: gp.buttons[7] ? gp.buttons[7].value : 0,
+        brake: (gp.buttons[6] && gp.buttons[6].value > 0.08) ? 1 : 0,
+        handbrake: !!(gp.buttons[0] && gp.buttons[0].pressed),
+        nitro: !!(gp.buttons[5] && gp.buttons[5].pressed),
+      };
+    }
+  } catch (e) { /* no gamepad available */ }
+  return { left: 0, right: 0, throttle: 0, brake: 0, handbrake: false, nitro: false };
+}
+const input = () => {
+  const gp = gamepadState();
+  return {
+    throttle: Math.max((keys.KeyW || keys.ArrowUp || touch.gas) ? 1 : 0, gp.throttle),
+    brake: (keys.KeyS || keys.ArrowDown || touch.brake || gp.brake) ? 1 : 0,
+    left: Math.max((keys.KeyA || keys.ArrowLeft || touch.left) ? 1 : 0, Math.abs(gp.left) > 0.14 ? gp.left : 0),
+    right: Math.max((keys.KeyD || keys.ArrowRight || touch.right) ? 1 : 0, Math.abs(gp.right) > 0.14 ? gp.right : 0),
+    handbrake: (keys.Space || touch.hb || gp.handbrake) ? 1 : 0,
+    nitro: (keys.ShiftLeft || keys.ShiftRight || touch.nitro || gp.nitro) ? 1 : 0,
+  };
+};
+for (const [id, prop] of [['tLeft', 'left'], ['tRight', 'right'], ['tGas', 'gas'], ['tBrake', 'brake'], ['tHb', 'hb'], ['tNitro', 'nitro']]) {
   const el = $(id);
   el.addEventListener('pointerdown', e => { e.preventDefault(); touch[prop] = true; ensureAudio(); });
   el.addEventListener('pointerup', () => touch[prop] = false);
@@ -364,6 +385,13 @@ function physicsStep(dt, inp) {
   if (P._cut > 0) P._cut -= dt;
   const gearF = [1, 0.95, 0.88, 0.8, 0.7, 0.58][gearNow - 1] * (P._cut > 0 ? 0.12 : 1);
   if (inp.throttle) aLong += def.accel0 * gearF * Math.pow(Math.max(0, 1 - vF / vmax), 0.7);
+  // nitro burst (Shift): meter drains while held, short cooldown after release
+  P._nitroCd = Math.max(0, (P._nitroCd || 0) - dt);
+  if (inp.nitro && !P._boosting && P._nitroCd <= 0 && (P._nitro || 0) > 0) P._boosting = true;
+  if (P._boosting) {
+    if (!inp.nitro || (P._nitro || 0) <= 0) { P._boosting = false; P._nitroCd = 2.5; }
+    else { P._nitro = Math.max(0, P._nitro - 45 * dt); aLong += 7.5; }
+  }
   if (inp.brake) {
     if (vF > 0.4) aLong -= def.brake;
     else aLong -= 4.2 * Math.max(0, 1 + vF / 9); // reverse up to ~32 km/h
@@ -432,6 +460,7 @@ function physicsStep(dt, inp) {
       else if (m === dn) { P.pos.z = c.z0 - cr; P.vel.z = -Math.abs(P.vel.z) * 0.25; }
       else { P.pos.z = c.z1 + cr; P.vel.z = Math.abs(P.vel.z) * 0.25; }
       shake = Math.min(1, shake + 0.7);
+      P._hitT = 0;
     }
   }
   // traffic collisions (circles)
@@ -450,18 +479,34 @@ function physicsStep(dt, inp) {
   const rr = Math.hypot(P.pos.x, P.pos.z);
   if (rr > 1470) { const s = 1470 / rr; P.pos.x *= s; P.pos.z *= s; P.vel.multiplyScalar(0.98); }
 
-  // drift scoring (shared by live loop and QA sims)
+  // drift scoring v2: metres at >=9deg & >6 m/s, +0.5x per opposite-side transition (Fuji-style rules)
   {
+    P._hitT = (P._hitT === undefined ? 99 : P._hitT + dt);
     const vs = Math.abs(vF), vl = Math.abs(vR);
-    if (vs > 9 && vl > 2.1 && vl > vs * 0.15) {
-      P._driftT = 0; P._driftChain = Math.min(5, (P._driftChain || 1) + dt * 0.4);
-      P._driftScore = (P._driftScore || 0) + vl * vs * dt * 2.4 * P._driftChain;
+    const slipDeg = vs > 0.5 ? Math.atan2(vl, vs) * 180 / Math.PI : 0;
+    P._slipDeg = slipDeg;
+    if (vs > 6 && slipDeg >= 9) {
+      const side = vR >= 0 ? 1 : -1;
+      const distDelta = vs * dt;
+      if (P._driftSide !== side) {
+        if (P._driftSide !== undefined && (P._lastDriftDist || 0) >= 8 && (P._driftGapT || 99) < 2) {
+          P._driftChain = Math.min(3, (P._driftChain || 1) + 0.5);
+        }
+        P._driftSide = side; P._curDriftDist = 0;
+      }
+      P._curDriftDist = (P._curDriftDist || 0) + distDelta;
+      P._lastDriftDist = P._curDriftDist;
+      P._driftGapT = 0;
+      const rate = (1.5 + vs * 0.07) * (1 + slipDeg / 40) * (P._driftChain || 1);
+      P._driftScore = (P._driftScore || 0) + distDelta * rate;
       P._driftShow = 1.8;
+      P._nitro = Math.min(100, (P._nitro || 0) + 17 * dt);
     } else {
-      P._driftT = (P._driftT || 0) + dt;
-      if (P._driftT > 1.4) P._driftChain = 1;
+      P._driftGapT = (P._driftGapT || 0) + dt;
+      if (P._driftGapT > 2) { P._driftChain = 1; P._driftSide = undefined; P._curDriftDist = 0; }
       P._driftShow = Math.max(0, (P._driftShow || 0) - dt);
     }
+    if (P._hitT < 0.3) P._driftChain = 1;
   }
   return { vF, vR, offroad };
 }
@@ -557,7 +602,7 @@ function driveCamera(dt, vF, tNow) {
   { const minY = heightAt(camera.position.x, camera.position.z) + 0.7;
     if (camera.position.y < minY) camera.position.y = minY; }
   camera.lookAt(camLook);
-  const targetFov = 62 + sstep(0, P.def.topKmh / 3.6, Math.abs(vF)) * 10;
+  const targetFov = 62 + sstep(0, P.def.topKmh / 3.6, Math.abs(vF)) * 10 + (P._boosting ? 7 : 0);
   if (Math.abs(camera.fov - targetFov) > 0.05) { camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
 }
 let garageAngle = 0.6;
@@ -585,6 +630,7 @@ function exitGarage() {
   mode = 'drive';
   $('garage').classList.add('hidden');
   $('hud').classList.remove('hidden');
+  if (!P._home) P._home = { x: P.pos.x, z: P.pos.z, h: P.heading };
   snapCamera();
   if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
 }
@@ -729,9 +775,16 @@ function hudUpdate(vF, throttle) {
     dr.classList.toggle('hidden', !show);
     if (show) {
       $('driftScore').textContent = Math.round(P._driftScore);
-      $('driftChain').textContent = '×' + (P._driftChain || 1).toFixed(1) + ' CHAIN';
+      $('driftChain').textContent = Math.round(P._slipDeg || 0) + '° · ×' + (P._driftChain || 1).toFixed(1) + ' CHAIN';
     }
   }
+  const nf = $('nitroFill');
+  if (nf) {
+    nf.style.width = (P._nitro || 0) + '%';
+    nf.style.background = P._boosting ? '#7df0ff' : ((P._nitroCd || 0) > 0 ? '#5a6a72' : '#ffb03a');
+  }
+  const lapEl = $('lap');
+  if (lapEl) lapEl.textContent = P._lapArmed ? ('LAP ' + fmtLap(P._lapTime || 0) + ' · BEST ' + (P._lapBest ? fmtLap(P._lapBest) : '—')) : (P._lapBest ? ('BEST LAP ' + fmtLap(P._lapBest)) : 'RING LAP — cross the start line');
   return rpm;
 }
 
@@ -847,9 +900,93 @@ function tourStep(dt, tNow) {
   if (Math.abs(camera.fov - 55) > 0.05) { camera.fov += (55 - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix(); }
 }
 
+// ---------- skid marks, ring lap timer, practice placement ----------
+const SKID_MAX = 6000;
+const skidGeo = new THREE.PlaneGeometry(0.34, 1.15); skidGeo.rotateX(-Math.PI / 2);
+const skidMesh = new THREE.InstancedMesh(skidGeo, new THREE.MeshBasicMaterial({ color: '#0b0b0d', transparent: true, opacity: 0.5, depthWrite: false }), SKID_MAX);
+skidMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+skidMesh.count = 0; skidMesh.frustumCulled = false; skidMesh.renderOrder = 2;
+scene.add(skidMesh);
+const skidState = { idx: 0, count: 0, last: {} };
+const _sm = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _se = new THREE.Euler(), _sv = new THREE.Vector3(), _ss = new THREE.Vector3(1, 1, 1);
+function updateSkids() {
+  if (!P.built || mode !== 'drive' || tourOn) return;
+  const slipping = (P._driftShow || 0) > 0.3 || (P._hb && Math.abs(P.vel.length()) > 4);
+  if (!slipping) return;
+  for (const w of P.built.rig) {
+    if (w.front) continue;
+    w.spinner.getWorldPosition(_wv);
+    const key = w.spinner.uuid;
+    const lp = skidState.last[key];
+    if (lp && Math.hypot(_wv.x - lp.x, _wv.z - lp.z) < 0.75) continue;
+    skidState.last[key] = { x: _wv.x, z: _wv.z };
+    _se.set(0, P.heading, 0); _sq.setFromEuler(_se);
+    _sv.set(_wv.x, heightAt(_wv.x, _wv.z) + 0.04, _wv.z);
+    _sm.compose(_sv, _sq, _ss);
+    skidMesh.setMatrixAt(skidState.idx, _sm);
+    skidState.idx = (skidState.idx + 1) % SKID_MAX;
+    skidState.count = Math.min(SKID_MAX, skidState.count + 1);
+    skidMesh.count = skidState.count;
+    skidMesh.instanceMatrix.needsUpdate = true;
+  }
+}
+window.__skids = skidState;
+let lapIdx = -1, lapCum = 0, lapTime = 0, lapBest = 0, lapArmed = false;
+function fmtLap(t) { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
+function updateLap(dt) {
+  const S = ringPath.samples, n = S.length;
+  let bi = 0, bd = Infinity;
+  for (let i = 0; i < n; i++) { const dx = S[i].x - P.pos.x, dz = S[i].z - P.pos.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
+  if (lapIdx < 0 || P._lapReset) { lapIdx = bi; lapCum = bi; lapTime = 0; lapArmed = false; P._lapReset = false; }
+  else {
+    let di = bi - lapIdx;
+    if (di > n / 2) di -= n; else if (di < -n / 2) di += n;
+    if (Math.abs(di) > n * 0.25) { lapIdx = bi; lapCum = bi; lapTime = 0; lapArmed = false; }
+    else {
+      const prevK = Math.floor(lapCum / n);
+      lapCum += di; lapIdx = bi;
+      const newK = Math.floor(lapCum / n);
+      if (Math.abs(P.vel.length()) > 0.5) lapTime += dt;
+      if (newK > prevK) {
+        if (lapArmed && lapTime > 5) lapBest = lapBest ? Math.min(lapBest, lapTime) : lapTime;
+        lapArmed = true; lapTime = 0;
+      } else if (newK < prevK) { lapArmed = false; lapTime = 0; }
+    }
+  }
+  P._lapTime = lapTime; P._lapBest = lapBest; P._lapArmed = lapArmed; P._lapCum = lapCum; P._lapBi = lapIdx;
+}
+function retryHome() {
+  if (!P._home) { resetToRoad(); return; }
+  P.pos.set(P._home.x, 0, P._home.z); P.heading = P._home.h;
+  P.vel.set(0, 0, 0); P.yawRate = 0; P.steer = 0; P._gear = 1; P._cut = 0; P._lapReset = true;
+  snapCamera();
+  flashMsg('Back to start — Shift+R retries');
+}
+// click the ground to place the car there for corner practice
+const _ray = new THREE.Raycaster();
+let _downT = 0, _downX = 0, _downY = 0;
+renderer.domElement.addEventListener('pointerdown', e => { _downT = performance.now(); _downX = e.clientX; _downY = e.clientY; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (mode !== 'drive' || tourOn) return;
+  if (performance.now() - _downT > 350 || Math.hypot(e.clientX - _downX, e.clientY - _downY) > 6) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  const nd = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  _ray.setFromCamera(nd, camera);
+  const hits = _ray.intersectObjects([W.terrainMesh, W.groundMesh].filter(Boolean), false);
+  if (!hits.length) return;
+  const p = hits[0].point;
+  if (Math.hypot(p.x, p.z) > 1460) return;
+  P.pos.set(p.x, 0, p.z);
+  const nr = nearestRoad(p.x, p.z);
+  if (nr.s && nr.d < 30) P.heading = Math.atan2(-nr.s.dx, -nr.s.dz);
+  P.vel.set(0, 0, 0); P.yawRate = 0; P.steer = 0; P._gear = 1; P._cut = 0; P._lapReset = true;
+  snapCamera();
+  flashMsg('Practice spot set — W to drive · Shift+R retries here');
+});
+
 // ---------- main loop ----------
 let last = performance.now(), hudTimer = 0;
-const STEP = 1 / 60;
+const STEP = 1 / 120;
 let acc = 0;
 function loop(now) {
   requestAnimationFrame(loop);
@@ -857,13 +994,14 @@ function loop(now) {
   last = now;
   const tNow = now / 1000;
   updateWorld(dt);
-  updateRain(dt); updateSmoke(dt);
+  updateRain(dt); updateSmoke(dt); updateSkids();
   for (const t of traffic) trafficPose(t, dt);
 
   applyTod(Math.min(dt, 0.05));
   const inp = input();
   let vF = P.vel.length() * Math.sign(P.vel.dot(new THREE.Vector3(-Math.sin(P.heading), 0, -Math.cos(P.heading))) || 1);
   if (mode === 'drive') {
+    updateLap(Math.max(dt, 1e-4));
     if (tourOn) { tourStep(Math.max(dt, 1e-4), tNow); }
     else {
     // fixed-step accumulator: stable physics at any frame rate
@@ -871,13 +1009,13 @@ function loop(now) {
     const prevV = vF;
     let steps = 0;
     let lastVR = 0;
-    while (acc >= STEP && steps < 6) { const r = physicsStep(STEP, inp); vF = r.vF; lastVR = r.vR || 0; acc -= STEP; steps++; }
+    while (acc >= STEP && steps < 8) { const r = physicsStep(STEP, inp); vF = r.vF; lastVR = r.vR || 0; acc -= STEP; steps++; }
     if (headlights) {
       for (const m of headlights.frontMats) m.opacity = headlights.on ? 0.3 + nightF * 0.65 : 0;
       headlights.rearMat.opacity = clamp(0.15 + nightF * 0.6 + (inp.brake ? 0.55 : 0) + (inp.handbrake ? 0.3 : 0), 0, 1);
     }
     P._vLat = lastVR; P._hb = !!inp.handbrake;
-    if (steps >= 6) acc = 0;
+    if (steps >= 8) acc = 0;
     const simDt = Math.max(steps * STEP, 1e-4);
     const aEst = (vF - prevV) / simDt;
     poseCar(Math.max(dt, 1e-4), vF, aEst);
@@ -930,9 +1068,10 @@ addEventListener('resize', () => {
   window.__cycleCar = d => cycleGarageCar(d);
   window.__todSnap = i => { todIdx = ((i % TOD.length) + TOD.length) % TOD.length; todLastLabel = ''; applyTod(10); }; window.__weather = i => setWeather(i, true);
   window.__sim = (secs, inp) => {
-    const n = Math.round(secs * 60); let r = { vF: 0 };
+    const n = Math.round(secs / STEP); let r = { vF: 0 };
     for (let i = 0; i < n; i++) r = physicsStep(STEP, inp);
     poseCar(STEP, r.vF, 0);
+    updateSkids();
     return { x: P.pos.x, z: P.pos.z, kmh: Math.abs(P.vel.length() * 3.6), heading: P.heading, vF: r.vF };
   };
   requestAnimationFrame(loop);

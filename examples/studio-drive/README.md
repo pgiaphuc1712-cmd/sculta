@@ -28,6 +28,9 @@ step, no network.
 | T | Time of day: Day · Golden · Dusk · Night |
 | V | Weather: Clear · Light rain · Heavy rain (wet roads reflect light, grip drops, drifting gets easier) |
 | X | Movie tour: slow cinematic auto-drive around the ring highway (any drive key takes over) |
+| SHIFT | Nitro boost (hold; meter refills while drifting) |
+| CLICK | Click a road to place the car there for corner practice |
+| R / SHIFT+R | Recover to nearest road / retry from start |
 | R | Recover to nearest road |
 | G / TAB | Garage (swap car) |
 | 1–0 / ◀ ▶ | Select car in garage |

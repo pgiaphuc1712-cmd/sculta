@@ -40,6 +40,9 @@
   #rpmBar { height:7px; border-radius:4px; background:#16303f; margin-top:9px; overflow:hidden; }
   #rpmFill { height:100%; width:0%; background:#4fe3c0; transition:width .07s linear; }
   #camName { margin-top:7px; font-size:11px; letter-spacing:.24em; color:#8fb2c4; }
+  #nitroBar { height:5px; background:rgba(255,255,255,.12); border-radius:3px; margin-top:6px; overflow:hidden; }
+  #nitroFill { height:100%; width:0%; background:#ffb03a; border-radius:3px; }
+  #lap { margin-top:4px; font-size:10.5px; letter-spacing:.18em; color:#9fd8c8; }
   #drift { position:fixed; right:20px; bottom:152px; z-index:20; text-align:right; padding:10px 16px 8px; }
   #driftScore { font-size:30px; font-weight:800; color:#ffb03a; letter-spacing:.06em; line-height:1; }
   #driftScore::before { content:'DRIFT '; font-size:13px; color:#8fb2c4; letter-spacing:.24em; vertical-align:middle; }
@@ -113,7 +116,9 @@
   <div id="speedo" class="panel">
     <div id="speedRow"><span id="gearBox"><span id="gear">N</span></span><span id="speed">0</span><span id="speedUnit">KM/H</span></div>
     <div id="rpmBar"><div id="rpmFill"></div></div>
+    <div id="nitroBar"><div id="nitroFill"></div></div>
     <div id="camName">Chase</div>
+    <div id="lap"></div>
   </div>
   <div id="hints" class="panel">
     <b>W A S D</b> drive · <b>SPACE</b> handbrake<br>
@@ -140,7 +145,7 @@
 
 <div id="touch">
   <div class="tcluster"><div class="tbtn" id="tLeft">◀</div><div class="tbtn" id="tRight">▶</div></div>
-  <div class="tcluster"><div class="tbtn" id="tHb">HB</div><div class="tbtn" id="tBrake">▼</div><div class="tbtn" id="tGas" style="width:78px;height:78px;font-size:15px;">GAS</div></div>
+  <div class="tcluster"><div class="tbtn" id="tNitro">N2O</div><div class="tbtn" id="tHb">HB</div><div class="tbtn" id="tBrake">▼</div><div class="tbtn" id="tGas" style="width:78px;height:78px;font-size:15px;">GAS</div></div>
 </div>
 
 <div id="help" class="hidden">
@@ -154,7 +159,9 @@
       <tr><td>T</td><td>Time of day: Day · Golden · Dusk · Night</td></tr>
       <tr><td>V</td><td>Weather: Clear · Light rain · Heavy rain — wet roads, less grip, more drift</td></tr>
       <tr><td>X</td><td>Movie tour: slow cinematic auto-drive around the ring (WASD takes over)</td></tr>
-      <tr><td>R</td><td>Recover to nearest road</td></tr>
+      <tr><td>SHIFT</td><td>Nitro boost — meter refills while drifting</td></tr>
+      <tr><td>CLICK road</td><td>Practice spot: place the car on the clicked road facing its direction</td></tr>
+      <tr><td>R</td><td>Recover to nearest road · Shift+R retry from start</td></tr>
       <tr><td>G / TAB</td><td>Garage (swap car)</td></tr>
       <tr><td>M</td><td>Engine sound on/off</td></tr>
       <tr><td>H</td><td>This help</td></tr>
