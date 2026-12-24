@@ -113,6 +113,7 @@ function applyTod(dt) {
   W.lampHeadMat.emissiveIntensity = todCur.streetEm;
   for (const m of W.facadeMats) m.emissiveIntensity = todCur.winEm;
   W.starMat.opacity = todCur.night * 0.9;
+  if (W.beaconMat) W.beaconMat.emissiveIntensity = todCur.night * 2.6 * (Math.sin(performance.now() * 0.003) > 0.15 ? 1 : 0.08);
   if (W.cloudMats) for (const m of W.cloudMats) m.color.copy(todCur.cloud);
   if ('environmentIntensity' in scene) scene.environmentIntensity = todCur.envInt;
   nightF = todCur.night;
