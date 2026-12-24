@@ -131,6 +131,7 @@ function applyTod(dt) {
   su.sunColor.value.copy(todCur.sunCol); su.sunGlow.value = todCur.sunGlow;
   su.sunDir.value.copy(curSunDir);
   W.lampHeadMat.emissiveIntensity = todCur.streetEm;
+  if (W.lampPoolMat) W.lampPoolMat.opacity = todCur.night * 0.34;
   for (const m of W.facadeMats) m.emissiveIntensity = todCur.winEm;
   W.starMat.opacity = todCur.night * 0.9 * (1 - wetCur * 0.85);
   if (W.neonMats) { const ns = (0.28 + todCur.night * 2.3) * (1 + wetCur * 0.3); for (const m of W.neonMats) m.color.setRGB(ns, ns, ns); }

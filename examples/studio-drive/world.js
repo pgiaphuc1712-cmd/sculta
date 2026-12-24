@@ -349,7 +349,7 @@ function cityGroundTexture() {
 }
 const FACADE_TW = 16, FACADE_TH = 16; // metres per facade tile — windows stay real-world sized via UV scaling
 const FACADE_STYLES = [
-  { name: 'glass', bases: ['#66788a', '#55626e', '#71808c'], rough: 0.3, metal: 0.12 },
+  { name: 'glass', bases: ['#66788a', '#55626e', '#71808c'], rough: 0.24, metal: 0.2 },
   { name: 'stone', bases: ['#a79d8e', '#9c9284', '#b2a998'], rough: 0.92 },
   { name: 'brick', bases: ['#8a5a44', '#7e5040', '#94624c'], rough: 0.96 },
   { name: 'panel', bases: ['#9aa0a2', '#8b9093', '#a6a196'], rough: 0.9 },
@@ -430,6 +430,7 @@ function facadeStyleTexture(style, base, seed) {
     for (let y = 0; y <= 512; y += fh) g.fillRect(0, y - 3, 512, 6);
   }
   for (let i = 0; i < 26; i++) { const x0 = rnd() * 512; g.fillStyle = `rgba(30,28,24,${0.04 + rnd() * 0.06})`; g.fillRect(x0, rnd() * 200, 3 + rnd() * 9, 150 + rnd() * 300); }
+  { const ao = g.createLinearGradient(0, 512, 0, 396); ao.addColorStop(0, 'rgba(24,22,18,0.20)'); ao.addColorStop(1, 'rgba(24,22,18,0)'); g.fillStyle = ao; g.fillRect(0, 396, 512, 116); }
   const map = mkTex(c), emis = mkTex(ce);
   map.wrapS = map.wrapT = THREE.RepeatWrapping; emis.wrapS = emis.wrapT = THREE.RepeatWrapping;
   return { map, emissive: emis };
@@ -553,6 +554,31 @@ export function buildWorld(scene, maxAniso = 8) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(940, 940), cityGroundMat);
   ground.rotation.x = -Math.PI / 2; ground.position.y = 0.03; ground.receiveShadow = true;
   scene.add(ground);
+  { // fine grain overlay so streets/sidewalks stay crisp up close (edge-faded via alphaMap)
+    const detailTexC = canvasTex(512, 512, (g) => {
+      g.clearRect(0, 0, 512, 512);
+      for (let i = 0; i < 9000; i++) {
+        g.fillStyle = Math.random() < 0.6 ? `rgba(18,19,22,${0.05 + Math.random() * 0.16})` : `rgba(225,228,232,${0.04 + Math.random() * 0.10})`;
+        g.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 2.5, 1 + Math.random() * 2.5);
+      }
+      g.strokeStyle = 'rgba(20,21,24,0.20)'; g.lineWidth = 1;
+      for (let i = 0; i < 26; i++) {
+        let x = Math.random() * 512, y = Math.random() * 512;
+        g.beginPath(); g.moveTo(x, y);
+        for (let s2 = 0; s2 < 4; s2++) { x += (Math.random() - 0.5) * 60; y += (Math.random() - 0.5) * 60; g.lineTo(x, y); }
+        g.stroke();
+      }
+    });
+    detailTexC.wrapS = detailTexC.wrapT = THREE.RepeatWrapping; detailTexC.repeat.set(220, 220);
+    const fadeTex = canvasTex(256, 256, (g) => {
+      const gr = g.createRadialGradient(128, 128, 88, 128, 128, 182);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#000000');
+      g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    });
+    const detail = new THREE.Mesh(new THREE.PlaneGeometry(940, 940), new THREE.MeshBasicMaterial({ map: detailTexC, alphaMap: fadeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    detail.rotation.x = -Math.PI / 2; detail.position.y = 0.045; detail.renderOrder = 2;
+    scene.add(detail);
+  }
 
   // ---------- city rebuild: merged-geometry buildings, districts, streetscape ----------
   let seed = 4242; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -560,7 +586,7 @@ export function buildWorld(scene, maxAniso = 8) {
   const facadeMats = [];
   const styleMats = FACADE_STYLES.map((st, si) => st.bases.map((b, vi) => {
     const t = facadeStyleTexture(st, b, 9100 + si * 517 + vi * 733);
-    const m = new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissive, emissive: 0xffffff, emissiveIntensity: 0, roughness: st.rough, metalness: st.metal || 0, envMapIntensity: st.name === 'glass' ? 1.25 : 0.5 });
+    const m = new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissive, emissive: 0xffffff, emissiveIntensity: 0, roughness: st.rough, metalness: st.metal || 0, envMapIntensity: st.name === 'glass' ? 1.6 : 0.5 });
     facadeMats.push(m); return m;
   }));
   const pickStyleMat = (si) => styleMats[si][(rnd() * 3) | 0];
@@ -653,6 +679,18 @@ export function buildWorld(scene, maxAniso = 8) {
   const busSignMat = (() => { const tx = signTexture('BUS', '#2456a8', '#ffffff'); const m = new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.6 }); facadeMats.push(m); return m; })();
   const NEON_NAMES = [['HOTEL', '#ff5a7a'], ['BAR', '#5ab0ff'], ['RAMEN', '#ffb03a'], ['CLUB NEON', '#c07aff'], ['24H', '#4fe3c0'], ['JAZZ', '#ff8a5a'], ['KARAOKE', '#7aff6a'], ['NOODLE', '#ff5a7a']];
   const neonBladeMats = NEON_NAMES.map(([n, c]) => cityNeonMat(n, c, true));
+  const streakTexC = canvasTex(64, 256, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+    const gr2 = g.createLinearGradient(0, 0, 64, 0);
+    gr2.addColorStop(0, 'rgba(0,0,0,1)'); gr2.addColorStop(0.25, 'rgba(0,0,0,0)'); gr2.addColorStop(0.75, 'rgba(0,0,0,0)'); gr2.addColorStop(1, 'rgba(0,0,0,1)');
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr2; g.fillRect(0, 0, 64, 256);
+  });
+  const shopStreakMats = ['#ff9e4f', '#ff5a7a', '#5ab0ff'].map(col => {
+    const m = new THREE.MeshBasicMaterial({ map: streakTexC, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    streakMats.push(m); return m;
+  });
 
   // merged-geometry buckets, one mesh per material for the whole city
   const buckets = new Map();
@@ -742,6 +780,10 @@ export function buildWorld(scene, maxAniso = 8) {
     putBox(metalMat, 2.3, 2.9, 0.22, cxp + F.dx * 0.34, 1.45, czp + F.dz * 0.34, F.ry);
     putBox(storeMat, 1.7, 2.4, 0.1, cxp + F.dx * 0.46, 1.3, czp + F.dz * 0.46, F.ry);
     putBox(trimMat, 3.4, 0.14, 1.35, cxp + F.dx * 0.8, 3.32, czp + F.dz * 0.8, F.ry);
+    {
+      const sm2 = shopStreakMats[rnd() < 0.72 ? 0 : (rnd() < 0.5 ? 1 : 2)];
+      putPlane(sm2, glassLen * 0.72, 10, cxp + F.dx * 5.2, 0.055, czp + F.dz * 5.2, F.ry, true);
+    }
     if (rnd() < 0.62) neonBlade(bx, bz, bw, bd, face);
   }
   function addBuilding(bx, bz, bw, bd, bh, opt = {}) {
@@ -1034,6 +1076,34 @@ export function buildWorld(scene, maxAniso = 8) {
     }
   }
 
+  // raised sidewalk kerbs along every street (merged, slab-textured, breaks at intersections)
+  const curbTex = canvasTex(256, 256, (g) => {
+    g.fillStyle = '#8b9096'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '40,42,46'},${Math.random() * 0.10})`; g.fillRect(Math.random() * 256, Math.random() * 256, 3, 3); }
+    g.strokeStyle = 'rgba(48,50,54,0.55)'; g.lineWidth = 3; g.strokeRect(1, 1, 254, 254);
+    g.fillStyle = 'rgba(48,50,54,0.35)'; g.fillRect(0, 250, 256, 6);
+  });
+  curbTex.wrapS = curbTex.wrapT = THREE.RepeatWrapping;
+  const curbMat = new THREE.MeshStandardMaterial({ map: curbTex, roughness: 0.95 });
+  function putCurb(cx, cz, horiz) {
+    const len = 32, wid = 2.1, hh = 0.14;
+    const g = new THREE.BoxGeometry(horiz ? len : wid, hh, horiz ? wid : len);
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) { if (((i / 4) | 0) === 2) uv.setXY(i, uv.getX(i) * (horiz ? len / 2 : 1), uv.getY(i) * (horiz ? 1 : len / 2)); }
+    uv.needsUpdate = true;
+    g.translate(cx, hh / 2 + 0.02, cz);
+    B(curbMat).push(g);
+  }
+  for (let k = 0; k <= 20; k++) {
+    const c = -460 + k * 46;
+    for (let b = 0; b < 20; b++) {
+      const bc = -437 + b * 46;
+      if (Math.abs(c) < 8 && Math.abs(bc) < 24) continue; // plaza frontage stays open paving
+      putCurb(c - 6.0, bc, false); putCurb(c + 6.0, bc, false);
+      putCurb(bc, c - 6.0, true); putCurb(bc, c + 6.0, true);
+    }
+  }
+
   // street lights: ring + intersection corners + avenues, arm-and-head geometry
   const ringDef = ROAD_DEFS[0];
   for (let i = 0; i < ringDef.samples.length; i += 7) {
@@ -1071,6 +1141,25 @@ export function buildWorld(scene, maxAniso = 8) {
     });
     poles.castShadow = true;
     scene.add(poles, heads);
+  }
+  const poolTex = canvasTex(128, 128, (g) => {
+    const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  });
+  const lampPoolMat = new THREE.MeshBasicMaterial({ map: poolTex, color: '#ffbe6a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  {
+    const poolGeo = new THREE.CircleGeometry(5.6, 20); poolGeo.rotateX(-Math.PI / 2);
+    const pools = new THREE.InstancedMesh(poolGeo, lampPoolMat, lampPts.length);
+    const dummyP = new THREE.Object3D();
+    lampPts.forEach((p, i) => {
+      const dl = Math.hypot(p[2], p[3]) || 1;
+      dummyP.position.set(p[0] + p[2] / dl * 1.3, heightAt(p[0], p[1]) + 0.06, p[1] + p[3] / dl * 1.3);
+      dummyP.rotation.set(0, 0, 0); dummyP.scale.set(1, 1, 1); dummyP.updateMatrix();
+      pools.setMatrixAt(i, dummyP.matrix);
+    });
+    pools.renderOrder = 5;
+    scene.add(pools);
   }
 
   // traffic signals on the avenues (animated two-phase, see updateWorld)
@@ -1121,6 +1210,7 @@ export function buildWorld(scene, maxAniso = 8) {
     const mesh = new THREE.Mesh(g, mat);
     mesh.castShadow = !mat.transparent;
     mesh.receiveShadow = true;
+    mesh.renderOrder = mat.transparent ? 4 : 0;
     scene.add(mesh);
   }
   buckets.clear();
@@ -1506,15 +1596,34 @@ export function buildWorld(scene, maxAniso = 8) {
   const tr1 = new THREE.CylinderGeometry(0.15, 0.3, 2.9, 6); tr1.translate(0, 1.45, 0); trunkParts.push(tr1);
   const br1 = new THREE.CylinderGeometry(0.05, 0.1, 1.6, 5); br1.rotateZ(0.7); br1.translate(0.45, 2.9, 0); trunkParts.push(br1);
   const br2 = new THREE.CylinderGeometry(0.04, 0.09, 1.4, 5); br2.rotateX(-0.65); br2.translate(-0.15, 3.1, -0.4); trunkParts.push(br2);
+  const fl1 = new THREE.CylinderGeometry(0.3, 0.44, 0.55, 7); fl1.translate(0, 0.27, 0); trunkParts.push(fl1);
   const trunkG = mergeGeometries(trunkParts);
   const canParts = [];
   const cn1 = new THREE.IcosahedronGeometry(1.85, 1); cn1.translate(0, 4.3, 0); cn1.scale(1, 1.15, 1); canParts.push(cn1);
   const cn2 = new THREE.IcosahedronGeometry(1.25, 1); cn2.translate(1.2, 3.7, 0.4); canParts.push(cn2);
   const cn3 = new THREE.IcosahedronGeometry(1.05, 1); cn3.translate(-0.95, 5.2, -0.5); canParts.push(cn3);
   const cn4 = new THREE.IcosahedronGeometry(0.9, 1); cn4.translate(0.25, 5.8, 0.7); canParts.push(cn4);
+  const cn5 = new THREE.IcosahedronGeometry(0.95, 1); cn5.translate(-0.4, 3.6, 1.15); canParts.push(cn5);
   const canG = mergeGeometries(canParts);
+  { // jitter vertices (position-hashed so shared corners stay welded) + bake under-canopy shading
+    const posA = canG.attributes.position;
+    const colA = new Float32Array(posA.count * 3);
+    const cTop = new THREE.Color('#a5cf7d'), cBot = new THREE.Color('#55763f'), cTmpC = new THREE.Color();
+    for (let i = 0; i < posA.count; i++) {
+      const x = posA.getX(i), y = posA.getY(i), z = posA.getZ(i);
+      const hh = Math.abs(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453) % 1;
+      const j = 1 + (hh - 0.5) * 0.34;
+      posA.setXYZ(i, x * j, y + (hh - 0.5) * 0.22, z * j);
+      const t2 = Math.min(1, Math.max(0, (y - 2.6) / 4.4));
+      cTmpC.copy(cBot).lerp(cTop, t2 * (0.75 + hh * 0.35));
+      colA[i * 3] = cTmpC.r; colA[i * 3 + 1] = cTmpC.g; colA[i * 3 + 2] = cTmpC.b;
+    }
+    canG.setAttribute('color', new THREE.BufferAttribute(colA, 3));
+    canG.computeVertexNormals();
+    posA.needsUpdate = true;
+  }
   const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: '#5a4530', roughness: 1 }), NT);
-  const canopies = new THREE.InstancedMesh(canG, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), NT);
+  const canopies = new THREE.InstancedMesh(canG, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true }), NT);
   const cTmp = new THREE.Color();
   let placed = 0, guard = 0;
   while (placed < NT - 2200 && guard++ < NT * 6) {
@@ -1530,7 +1639,7 @@ export function buildWorld(scene, maxAniso = 8) {
     Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * Math.PI * 2);
     M4.compose(new THREE.Vector3(x, h - 0.15, z), Q, new THREE.Vector3(s, s * (0.85 + rnd() * 0.4), s));
     trunks.setMatrixAt(placed, M4); canopies.setMatrixAt(placed, M4);
-    canopies.setColorAt(placed, cTmp.setHSL(0.29 + rnd() * 0.06, 0.38, 0.17 + rnd() * 0.11));
+    canopies.setColorAt(placed, cTmp.setHSL(0.29 + rnd() * 0.06, 0.42, 0.3 + rnd() * 0.16));
     placed++;
   }
   for (const pt of parkTrees) {
@@ -1539,7 +1648,7 @@ export function buildWorld(scene, maxAniso = 8) {
     Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), pt.r);
     M4.compose(new THREE.Vector3(pt.x, h - 0.15, pt.z), Q, new THREE.Vector3(pt.s, pt.s, pt.s));
     trunks.setMatrixAt(placed, M4); canopies.setMatrixAt(placed, M4);
-    canopies.setColorAt(placed, cTmp.setHSL(0.29 + pt.c * 0.06, 0.38, 0.17 + pt.c2 * 0.11));
+    canopies.setColorAt(placed, cTmp.setHSL(0.29 + pt.c * 0.06, 0.42, 0.3 + pt.c2 * 0.16));
     placed++;
   }
   trunks.count = canopies.count = placed;
@@ -1587,7 +1696,7 @@ export function buildWorld(scene, maxAniso = 8) {
     clouds.add(sp);
   }
   scene.add(clouds);
-  return { skyUniforms, lampHeadMat, facadeMats, starMat, cloudMats, beaconMat, roadMat: rMat, cityGroundMat, neonMats, streakMats, terrainMesh: terrain, groundMesh: ground };
+  return { skyUniforms, lampHeadMat, lampPoolMat, facadeMats, starMat, cloudMats, beaconMat, roadMat: rMat, cityGroundMat, neonMats, streakMats, terrainMesh: terrain, groundMesh: ground };
 }
 
 export function updateWorld(dt) {
