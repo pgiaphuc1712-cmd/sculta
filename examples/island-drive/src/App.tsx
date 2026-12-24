@@ -31,7 +31,7 @@ const Plain = ({ children, onClick }: { children: ReactNode; onClick: () => void
 export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null), mapRef = useRef<HTMLCanvasElement>(null), started = useRef(false);
   const [game, setGame] = useState<Game | null>(null), [load, setLoad] = useState({ f: 0, label: 'Starting' }), [error, setError] = useState('');
-  const [mode, setMode] = useState<Mode>('menu'), [car, setCar] = useState<CarId>(DEFAULT_CAR), [color, setColor] = useState(COLORS[0]), [sky, setSky] = useState<Conditions>('day'), [quality, setQuality] = useState<Quality>('high'), [vol, setVol] = useState(0.8);
+  const [mode, setMode] = useState<Mode>('menu'), [car, setCar] = useState<CarId>(DEFAULT_CAR), [color, setColor] = useState<number | null>(null), [sky, setSky] = useState<Conditions>('day'), [quality, setQuality] = useState<Quality>('high'), [vol, setVol] = useState(0.8);
 
   useEffect(() => {
     if (started.current) return; started.current = true;
@@ -80,12 +80,13 @@ export default function App() {
             <h1 className="text-6xl font-semibold leading-none sm:text-7xl">Island Drive</h1>
             <div className="grid grid-cols-2 gap-2">
               {CARS.map((c) => (
-                <button key={c.id} aria-pressed={car === c.id} onClick={() => { setCar(c.id); game.setCar(c.id); }} className={`rounded-xl p-3.5 text-left transition-colors ${car === c.id ? 'bg-white text-neutral-950' : 'bg-white/10 hover:bg-white/20'}`}>
+                <button key={c.id} aria-pressed={car === c.id} onClick={() => { setCar(c.id); setColor(null); game.setCar(c.id); }} className={`rounded-xl p-3.5 text-left transition-colors ${car === c.id ? 'bg-white text-neutral-950' : 'bg-white/10 hover:bg-white/20'}`}>
                   <span className="block text-2xl font-semibold leading-tight">{c.name}</span><span className={`mt-0.5 block text-base leading-snug ${car === c.id ? 'text-neutral-600' : 'text-white/75'}`}>{c.spec}</span>
                 </button>
               ))}
             </div>
             <div className="flex flex-wrap gap-2.5" role="group" aria-label="Paint colour">
+              <button aria-label="Factory livery" aria-pressed={color === null} title="Factory livery" onClick={() => { setColor(null); game.setColor(null); }} className={`h-9 w-9 rounded-full border-2 transition-transform hover:scale-110 ${color === null ? 'border-white ring-2 ring-white ring-offset-2 ring-offset-black' : 'border-white/35'}`} style={{ background: `#${CAR_SPECS[car].colour.toString(16).padStart(6, '0')}` }} />
               {COLORS.map((c, i) => <button key={c} aria-label={`Paint ${i + 1}`} aria-pressed={c === color} onClick={() => { setColor(c); game.setColor(c); }} className={`h-9 w-9 rounded-full border-2 transition-transform hover:scale-110 ${c === color ? 'border-white ring-2 ring-white ring-offset-2 ring-offset-black' : 'border-white/35'}`} style={{ background: `#${c.toString(16).padStart(6, '0')}` }} />)}
             </div>
             {settings}

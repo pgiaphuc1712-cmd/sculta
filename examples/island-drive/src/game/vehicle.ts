@@ -157,7 +157,7 @@ export class Vehicle {
     for (let i = 0; i < 4; i++) {
       const w = wheels[i], front = i < 2;
       w.steer = front ? this.steer : 0;
-      w.y = -REST + w.x + w.local.y;
+      w.y = w.x; // suspension compression in metres (0 = droop) for the visual wheel travel
       if (!w.grounded) { w.omega = lerp(w.omega, this.throttle * 80, dt); w.slip = 0; w.spin += w.omega * dt; continue; }
       v1.copy(w.contact).sub(this.pos);
       const g2 = W.ground(w.contact.x, w.contact.z);

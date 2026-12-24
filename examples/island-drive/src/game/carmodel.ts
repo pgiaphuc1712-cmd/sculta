@@ -5,38 +5,54 @@ import type { CarSpec, Vehicle } from './vehicle';
 import { SCULTA_RIGS } from './sculta-rigs';
 import { GB } from './terrain';
 
-export interface CarView { root: Group; paint: MeshPhysicalMaterial[]; tail: MeshStandardMaterial[]; head: MeshStandardMaterial[]; wheels: { pivot: Group; spin: Group }[]; steering: Object3D | null; steerAxis: Vector3; steerBase: Quaternion; eye: Vector3; glass: Material[]; mats: Material[] }
+export interface CarView { root: Group; paint: Material[]; paintBase: Color[]; tail: MeshStandardMaterial[]; head: MeshStandardMaterial[]; wheels: { pivot: Group; spin: Group }[]; steering: Object3D | null; steerAxis: Vector3; steerBase: Quaternion; eye: Vector3; glass: Material[]; mats: Material[] }
 
 export function buildCar(id: CarId, source: Group, spec: CarSpec): CarView {
   const src = source.clone(true), root = new Group();
   const model = new Group(); model.add(src); root.add(model);
-  const paint: MeshPhysicalMaterial[] = [], tail: MeshStandardMaterial[] = [], head: MeshStandardMaterial[] = [], glass: Material[] = [];
-  const body = new MeshPhysicalMaterial({ color: spec.colour, metalness: 0.55, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.03 });
-  const accent = new MeshPhysicalMaterial({ color: 0x0c0d0f, metalness: 0.4, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.08 });
-  const gl = new MeshPhysicalMaterial({ color: 0x0a0e10, metalness: 0.1, roughness: 0.02, transparent: true, opacity: 0.42, envMapIntensity: 1.6, side: 2 });
-  const tl = new MeshStandardMaterial({ color: 0x3a0303, emissive: 0xff1208, emissiveIntensity: 0, roughness: 0.15 });
-  const hl = new MeshStandardMaterial({ color: 0xcfd6da, emissive: 0xeaf2ff, emissiveIntensity: 0, roughness: 0.1, metalness: 0.3 });
-  const tyre = new MeshStandardMaterial({ color: 0x101112, roughness: 0.88 });
-  const cache = new Map<string, Material>();
-  const pick = (m: MeshStandardMaterial): Material => {
-    const n = m.name;
-    if (/Body_Color|Paint 1/.test(n)) return body;
-    if (/Paint 2/.test(n)) return accent;
-    if (/Glass_Gray|^Glass$/.test(n)) return gl;
-    if (/Taillight|Brakelight/.test(n)) return tl;
-    if (/Projector|LED|Headlight/.test(n)) return hl;
-    if (/^Tires$/.test(n)) return tyre;
-    let c = cache.get(n + m.uuid);
-    if (!c) { const k = m.clone(); k.envMapIntensity = /Interior|Leather|Carpet|Floormat|Panel/.test(n) ? 0.35 : 1; if (/metal_gray|Rim/.test(n)) { k.metalness = 0.9; k.roughness = 0.32; } if (/chrome/.test(n)) { k.metalness = 1; k.roughness = 0.12; } cache.set(n + m.uuid, (c = k)); }
+  // Keep the studio GLB materials as-is (that IS the livery, exactly like the
+  // main game): only glass/lamp behaviour is adjusted. One clone per distinct
+  // material so per-view lamp/paint state cannot leak across cars.
+  const paint: Material[] = [], tail: MeshStandardMaterial[] = [], head: MeshStandardMaterial[] = [], glass: Material[] = [];
+  const cache = new Map<Material, Material>();
+  const cloneOnce = (m: Material): Material => {
+    let c = cache.get(m);
+    if (!c) { c = m.clone(); cache.set(m, c); }
     return c;
+  };
+  const kindOf = (n: string): 'paint' | 'glass' | 'head' | 'tail' | null => {
+    if (/Body_Color|Paint 1/.test(n)) return 'paint';
+    if (/Glass_Gray|^Glass$/.test(n)) return 'glass';
+    if (/Headlight|Projector|DRL|LED/.test(n)) return 'head';
+    if (/Taillight|Brakelight|indicator/i.test(n)) return 'tail';
+    return null;
   };
   src.traverse((o) => {
     const m = o as Mesh;
     if (!m.isMesh) return;
-    m.material = Array.isArray(m.material) ? m.material.map((x) => pick(x as MeshStandardMaterial)) : pick(m.material as MeshStandardMaterial);
-    m.castShadow = m.material !== gl; m.receiveShadow = true;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    m.material = Array.isArray(m.material) ? mats.map((x) => cloneOnce(x)) : cloneOnce(mats[0]);
+    const kinds = mats.map((x) => kindOf((x as MeshStandardMaterial).name ?? ''));
+    if (kinds.includes('glass')) m.castShadow = false;
+    m.receiveShadow = true;
+    mats.forEach((x, i) => {
+      const c = cache.get(x)! as MeshStandardMaterial, k = kinds[i];
+      if (k === 'paint') { paint.push(c); return; }
+      if (k === 'glass') {
+        c.transparent = true; c.opacity = 0.38; c.depthWrite = false;
+        c.roughness = Math.min(c.roughness ?? 0.1, 0.08); c.metalness = 0;
+        c.envMapIntensity = 1.6; c.side = 2; glass.push(c); return;
+      }
+      if (k === 'head' || k === 'tail') {
+        c.roughness = 0.15; c.metalness = 0;
+        if (c.emissive) c.emissiveIntensity = 0.02; (k === 'head' ? head : tail).push(c); return;
+      }
+      c.envMapIntensity = /Interior|Leather|Carpet|Floormat|Panel/.test(c.name ?? '') ? 0.35 : 1;
+      if (/metal_gray|Rim/.test(c.name ?? '')) { c.metalness = 0.9; c.roughness = 0.32; }
+      if (/chrome/.test(c.name ?? '')) { c.metalness = 1; c.roughness = 0.12; }
+    });
   });
-  paint.push(body, accent); tail.push(tl); head.push(hl); glass.push(gl);
+  const paintBase = paint.map((m) => (m as MeshStandardMaterial).color.clone());
   // put the nose at -z, tyres on the ground and the axles where the physics expects them
   src.updateMatrixWorld(true);
   // Sculta cars: wheel/steering node names come from each car's rig_auto.json
@@ -45,18 +61,22 @@ export function buildCar(id: CarId, source: Group, spec: CarSpec): CarView {
   const names = rig.spin;
   const find = (n: string) => { let r: Object3D | null = null; src.traverse((o) => { if (o.name === n) r = o; }); return r as Object3D | null; };
   const centre = (o: Object3D) => new Box3().setFromObject(o).getCenter(new Vector3());
-  let nodes = names.map((n) => find(n)!);
-  if (centre(nodes[0]).z > centre(nodes[2]).z) { src.rotation.y += Math.PI; src.updateMatrixWorld(true); }
-  // keep rig order FL, FR, RL, RR — exactly the order Vehicle physics expects
-  // true wheelbases from the rig: scale so the front/rear axles land exactly
-  // where this car's physics expects them (scale = 1 for the studio models)
-  const box = new Box3().setFromObject(src), zf = centre(nodes[0]).z, zr = centre(nodes[2]).z, wantF = spec.front, wantR = spec.rear;
-  const sc = (wantR - wantF) / (zr - zf);
+  const nodes = names.map((n) => find(n)!);
+  // GLBs are pre-rotated nose-to--Z. Place from the rig's rotated wheel
+  // centres (not bounding boxes) so every wheel spins about its true centre
+  // and the axles land exactly where this car's physics expects them.
+  const [zf, zr] = [rig.centres[0][2], rig.centres[2][2]];
+  const sc = (spec.rear - spec.front) / (zr - zf);
   model.scale.setScalar(sc);
-  model.position.set(-((box.min.x + box.max.x) / 2) * sc, spec.radius - ((centre(nodes[0]).y + centre(nodes[2]).y) / 2) * sc, wantF - zf * sc);
+  // wheel centres sit at -0.2 in root space at droop (x = 0); poseCar raises
+  // each wheel by its compression (the physics wheel reference is 0.1 above COM)
+  model.position.set(-((rig.centres[0][0] + rig.centres[1][0]) / 2) * sc, -0.2 - ((rig.centres[0][1] + rig.centres[2][1]) / 2) * sc, spec.front - zf * sc);
   root.updateMatrixWorld(true);
   const wheels = nodes.map((n, wi) => {
-    const pivot = new Group(), spin = new Group(); pivot.position.copy(centre(n)); pivot.add(spin); root.add(pivot); root.updateMatrixWorld(true);
+    const pivot = new Group(), spin = new Group();
+    const cc = rig.centres[wi];
+    pivot.position.set(cc[0] * sc + model.position.x, cc[1] * sc + model.position.y, cc[2] * sc + model.position.z);
+    pivot.add(spin); root.add(pivot); root.updateMatrixWorld(true);
     spin.attach(n);
     for (const xn of rig.spinExtra[wi]) { const x = find(xn); if (x) spin.attach(x); }
     for (const xn of rig.still[wi]) { const x = find(xn); if (x) pivot.attach(x); }
@@ -71,14 +91,27 @@ export function buildCar(id: CarId, source: Group, spec: CarSpec): CarView {
   }
   const c = steering ? centre(steering) : new Vector3(-0.38, 0.55, -0.45);
   const eye = new Vector3(c.x, c.y + 0.24, c.z + 0.45);
-  return { root, paint, tail, head, wheels, steering, steerAxis: new Vector3(0, 0.4, 0.92).normalize(), steerBase: steering ? steering.quaternion.clone() : new Quaternion(), eye, glass, mats: [...cache.values(), body, accent, gl, tl, hl, tyre] };
+  return { root, paint, paintBase, tail, head, wheels, steering, steerAxis: new Vector3(0, 0.4, 0.92).normalize(), steerBase: steering ? steering.quaternion.clone() : new Quaternion(), eye, glass, mats: [...cache.values()] };
+}
+
+/** Retints the primary paint material(s). `null` restores the studio livery
+ *  (the factory paint exactly as shipped in the GLB). */
+export function applyCarPaint(view: CarView, hex: number | null) {
+  view.paint.forEach((m, i) => {
+    const sm = m as MeshStandardMaterial;
+    if (!sm.color) return;
+    if (hex == null) sm.color.copy(view.paintBase[i]);
+    else sm.color.set(hex);
+  });
 }
 
 const qa = new Quaternion(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0);
 export function poseCar(c: CarView, v: Vehicle, night: number) {
   c.wheels.forEach((w, i) => {
     const s = v.wheels[i];
-    w.pivot.position.y += (s.y - w.pivot.position.y) * 0.5;
+    // s.y is suspension compression (0 = droop, ~0.06-0.10 at rest): the wheel
+    // stays planted on the ground, so relative to the body it rises by x
+    w.pivot.position.y += (-0.2 + s.y - w.pivot.position.y) * 0.4;
     w.pivot.quaternion.setFromAxisAngle(Y, -s.steer); w.spin.quaternion.setFromAxisAngle(X, -s.spin);
   });
   if (c.steering) c.steering.quaternion.copy(c.steerBase).multiply(qa.setFromAxisAngle(c.steerAxis, -v.steer * 4.5));

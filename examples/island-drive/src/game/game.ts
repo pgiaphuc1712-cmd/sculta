@@ -7,7 +7,7 @@ import { N8AOPostPass } from 'n8ao';
 import { loadAssets, loadCar, type Assets, type SkyId } from './assets';
 import { CAR_ORDER, CAR_SPECS, DEFAULT_CAR, type CarId } from './car-specs';
 import { GameAudio } from './audio';
-import { buildCar, poseCar, type CarView } from './carmodel';
+import { applyCarPaint, buildCar, poseCar, type CarView } from './carmodel';
 import { buildCity, updateCity, type CityFx } from './city';
 import { makeRain, MotionBlur, Particles, Skids } from './fx';
 import { CITY_HALF, CITY_Y, clamp, HALF, LANES, lerp, N, smooth, World } from './layout';
@@ -41,7 +41,7 @@ const GMAX = 110000;
 export class Game {
   renderer: WebGLRenderer; scene = new Scene(); cam = new PerspectiveCamera(58, 1, 0.12, 7000);
   world!: World; veh!: Vehicle; traffic!: Traffic; audio = new GameAudio();
-  mode: Mode = 'menu'; quality: Quality = 'high'; conditions: Conditions = 'day'; carId: CarId = DEFAULT_CAR; color = COLORS[0]; camMode = 0;
+  mode: Mode = 'menu'; quality: Quality = 'high'; conditions: Conditions = 'day'; carId: CarId = DEFAULT_CAR; color: number | null = null; camMode = 0;
   mapCanvas!: HTMLCanvasElement; fps = 60; ready = false; toast = { text: '', t: 0 };
   race: { on: boolean; count: number; t: number; cp: number; total: number; splits: number[]; best: number; done: number } = { on: false, count: 0, t: 0, cp: 0, total: 14, splits: [], best: Number(localStorage.getItem('island-best') || 0), done: 0 };
   odo = 0; top = 0; touch: Input = { throttle: 0, brake: 0, steer: 0, hand: false }; onMode: (m: Mode) => void = () => {}; onQuality: (q: Quality) => void = () => {};
@@ -129,11 +129,15 @@ export class Game {
     this.carId = id; this.veh.setSpec(CAR_SPECS[id]); this.audio.setCar(id);
     if (!this.views[id]) {
       const v = buildCar(id, await loadCar(id), CAR_SPECS[id]);
-      this.views[id] = v; this.scene.add(v.root); v.paint[0].color.set(this.color);
+      this.views[id] = v; this.scene.add(v.root);
     }
+    // every car opens in its factory livery; a swatch tint is a per-session repaint
+    this.color = null;
+    for (const v of Object.values(this.views)) applyCarPaint(v, null);
     for (const k of CAR_ORDER) { const w = this.views[k]; if (w) w.root.visible = k === id; }
   }
-  setColor(c: number) { this.color = c; for (const v of Object.values(this.views)) v.paint[0].color.set(c); }
+  /** `null` = factory livery; a hex repaints the primary paint of every built car. */
+  setColor(c: number | null) { this.color = c; for (const v of Object.values(this.views)) applyCarPaint(v, c); }
   setConditions(id: Conditions) {
     this.conditions = id; const l = LOOKS[id], s = this.assets.sky[l.sky], sc = this.scene;
     sc.environment = s.env; sc.environmentIntensity = l.env; U.uSky.value = this.assets.tex[l.sky]; U.uSkyK.value = l.bg;
