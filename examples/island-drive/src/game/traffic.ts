@@ -1,6 +1,7 @@
 import { Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import type { Assets } from './assets';
 import { lodType, lofted, PAINTS, trafficMaterials, type TrafficType } from './carmodel';
+import { CAR_ORDER, CAR_SPECS } from './car-specs';
 import { phase } from './city';
 import { CITY_HALF, CITY_Y, clamp, LANES, lerp, PITCH, rng, ROAD_HW, STREETS, type World } from './layout';
 import { boxBox, type Vehicle } from './vehicle';
@@ -20,8 +21,11 @@ export class Traffic {
   private R = rng(Date.now() & 65535);
   private t = 0;
   constructor(private w: World, a: Assets, public count: number) {
-    this.types = [lofted('sedan', this.M), lofted('suv', this.M), lofted('van', this.M), lofted('truck', this.M), lodType(a.car.concept_lod, this.M, 4.4), lodType(a.car.ferrari_lod, this.M, 4.52)];
-    const mix = [0, 1, 0, 2, 4, 1, 0, 3, 1, 0, 5, 1, 0, 2, 4, 0], slots = this.types.map(() => 0);
+    // everyday lofted bodies + a low-poly copy of every Sculta car in the garage
+    this.types = [lofted('sedan', this.M), lofted('suv', this.M), lofted('van', this.M), lofted('truck', this.M),
+      ...CAR_ORDER.map((slug) => lodType(a.car[`${slug}_lod`], this.M, CAR_SPECS[slug].hz * 2, CAR_SPECS[slug].mass))];
+    // weighted pool: everyday bodies most often, every Sculta car appears too
+    const mix = [0, 1, 0, 2, 4, 1, 0, 3, 1, 0, 5, 1, 0, 2, 6, 0, 7, 1, 8, 0, 9, 2, 10, 0, 11, 1, 12, 0, 13, 2, 14, 0], slots = this.types.map(() => 0);
     for (let n = 0; n < 56; n++) {
       const type = mix[n % mix.length];
       this.cars.push({ type, slot: slots[type]++, x: 0, y: -100, z: 0, yaw: 0, pitch: 0, v: 0, vmax: 12, mode: 0, i: 0, j: 0, d: 0, lane: 0, nd: 0, turn: false, s: 0, len: 1, p: [], road: 0, dir: 1, rs: 0, hit: false, vx: 0, vz: 0, w: 0, rest: 0, wait: 0 });

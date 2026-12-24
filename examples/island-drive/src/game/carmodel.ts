@@ -1,17 +1,17 @@
 import { Box3, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Material } from 'three';
 import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Assets } from './assets';
-import type { Vehicle } from './vehicle';
+import type { CarId } from './car-specs';
+import type { CarSpec, Vehicle } from './vehicle';
 import { SCULTA_RIGS } from './sculta-rigs';
 import { GB } from './terrain';
 
 export interface CarView { root: Group; paint: MeshPhysicalMaterial[]; tail: MeshStandardMaterial[]; head: MeshStandardMaterial[]; wheels: { pivot: Group; spin: Group }[]; steering: Object3D | null; steerAxis: Vector3; steerBase: Quaternion; eye: Vector3; glass: Material[]; mats: Material[] }
 
-export function buildCar(kind: 'gt' | 'concept', a: Assets): CarView {
-  const src = a.car[kind === 'gt' ? 'ferrari' : 'concept'].clone(true), root = new Group();
+export function buildCar(id: CarId, source: Group, spec: CarSpec): CarView {
+  const src = source.clone(true), root = new Group();
   const model = new Group(); model.add(src); root.add(model);
   const paint: MeshPhysicalMaterial[] = [], tail: MeshStandardMaterial[] = [], head: MeshStandardMaterial[] = [], glass: Material[] = [];
-  const body = new MeshPhysicalMaterial({ color: 0xb00808, metalness: 0.55, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.03 });
+  const body = new MeshPhysicalMaterial({ color: spec.colour, metalness: 0.55, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.03 });
   const accent = new MeshPhysicalMaterial({ color: 0x0c0d0f, metalness: 0.4, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.08 });
   const gl = new MeshPhysicalMaterial({ color: 0x0a0e10, metalness: 0.1, roughness: 0.02, transparent: true, opacity: 0.42, envMapIntensity: 1.6, side: 2 });
   const tl = new MeshStandardMaterial({ color: 0x3a0303, emissive: 0xff1208, emissiveIntensity: 0, roughness: 0.15 });
@@ -41,17 +41,19 @@ export function buildCar(kind: 'gt' | 'concept', a: Assets): CarView {
   src.updateMatrixWorld(true);
   // Sculta cars: wheel/steering node names come from each car's rig_auto.json
   // corner table (see sculta-rigs.ts). Both GLBs are pre-rotated nose-to--Z.
-  const rig = SCULTA_RIGS[kind];
+  const rig = SCULTA_RIGS[id];
   const names = rig.spin;
   const find = (n: string) => { let r: Object3D | null = null; src.traverse((o) => { if (o.name === n) r = o; }); return r as Object3D | null; };
   const centre = (o: Object3D) => new Box3().setFromObject(o).getCenter(new Vector3());
   let nodes = names.map((n) => find(n)!);
   if (centre(nodes[0]).z > centre(nodes[2]).z) { src.rotation.y += Math.PI; src.updateMatrixWorld(true); }
   // keep rig order FL, FR, RL, RR — exactly the order Vehicle physics expects
-  const box = new Box3().setFromObject(src), zf = centre(nodes[0]).z, zr = centre(nodes[2]).z, wantF = kind === 'gt' ? -1.397 : -1.633, wantR = kind === 'gt' ? 1.397 : 1.633;   // true wheelbases: Tamarack 2.794 m, Regalia 3.267 m (scale = 1)
+  // true wheelbases from the rig: scale so the front/rear axles land exactly
+  // where this car's physics expects them (scale = 1 for the studio models)
+  const box = new Box3().setFromObject(src), zf = centre(nodes[0]).z, zr = centre(nodes[2]).z, wantF = spec.front, wantR = spec.rear;
   const sc = (wantR - wantF) / (zr - zf);
   model.scale.setScalar(sc);
-  model.position.set(-((box.min.x + box.max.x) / 2) * sc, -0.123 - ((centre(nodes[0]).y + centre(nodes[2]).y) / 2) * sc, wantF - zf * sc);
+  model.position.set(-((box.min.x + box.max.x) / 2) * sc, spec.radius - ((centre(nodes[0]).y + centre(nodes[2]).y) / 2) * sc, wantF - zf * sc);
   root.updateMatrixWorld(true);
   const wheels = nodes.map((n, wi) => {
     const pivot = new Group(), spin = new Group(); pivot.position.copy(centre(n)); pivot.add(spin); root.add(pivot); root.updateMatrixWorld(true);
@@ -102,7 +104,7 @@ export function trafficMaterials() {
 type TM = ReturnType<typeof trafficMaterials>;
 
 /** Low-poly versions of the two detailed car models. */
-export function lodType(src: Group, M: TM, wantLen: number): TrafficType {
+export function lodType(src: Group, M: TM, wantLen: number, mass = 1450): TrafficType {
   const g: Record<string, BufferGeometry[]> = {};
   src.updateMatrixWorld(true);
   const w = src.clone(true); w.updateMatrixWorld(true);
@@ -119,7 +121,7 @@ export function lodType(src: Group, M: TM, wantLen: number): TrafficType {
     b = toCreasedNormals(b, 0.75); (g[k] ??= []).push(b);
   });
   const flip = hn && hz / hn > 0, parts = Object.entries(g).map(([k, l]) => { const x = mergeVertices(mergeGeometries(l)!); if (flip) x.rotateY(Math.PI); return { geo: x, mat: M[k as keyof TM], painted: k === 'paint' }; });
-  return { parts, hx: (sz.x * s) / 2 - 0.06, hz: wantLen / 2, h: sz.y * s, mass: 1450 };
+  return { parts, hx: (sz.x * s) / 2 - 0.06, hz: wantLen / 2, h: sz.y * s, mass };
 }
 
 /** Everyday vehicles lofted from side profiles. */

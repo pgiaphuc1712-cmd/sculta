@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { COLORS, Game, type CarId, type Conditions, type Mode, type Quality } from './game/game';
+import { COLORS, Game, type Conditions, type Mode, type Quality } from './game/game';
+import { CAR_ORDER, CAR_SPECS, DEFAULT_CAR, type CarId } from './game/car-specs';
 import { HALF } from './game/layout';
 import Hud, { fmt } from './Hud';
 
-const CARS: { id: CarId; name: string; spec: string }[] = [
-  { id: 'gt', name: 'Tamarack 62', spec: 'Classic V8 racer · rear-wheel drive · 8,000 rpm' },
-  { id: 'concept', name: 'Regalia L-08', spec: 'V12 gran turismo · all-wheel drive · 7,000 rpm' },
-];
+const DRIVE_NAME: Record<string, string> = { rwd: 'rear-wheel drive', fwd: 'front-wheel drive', awd: 'all-wheel drive' };
+const CARS: { id: CarId; name: string; spec: string }[] = CAR_ORDER.map((id) => {
+  const c = CAR_SPECS[id];
+  return { id, name: c.name, spec: `${c.eng} · ${DRIVE_NAME[c.drive]} · ${c.redline.toLocaleString()} rpm` };
+});
 const SKIES: [Conditions, string][] = [['day', 'Midday'], ['sunset', 'Sunset'], ['rain', 'Rain'], ['night', 'Night'], ['nightrain', 'Night rain']];
 const QUALS: [Quality, string][] = [['low', 'Low'], ['balanced', 'Balanced'], ['high', 'High'], ['ultra', 'Ultra'], ['max', 'Max']];
 const KEYS: [string, string][] = [['W A S D or arrows', 'Drive'], ['Space', 'Handbrake'], ['C', 'Change camera'], ['B', 'Look back'], ['R', 'Back to the road'], ['M', 'Map and fast travel'], ['T', 'Island time trial'], ['N', 'Change weather'], ['G', 'Traction control'], ['Esc', 'Pause']];
@@ -29,7 +31,7 @@ const Plain = ({ children, onClick }: { children: ReactNode; onClick: () => void
 export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null), mapRef = useRef<HTMLCanvasElement>(null), started = useRef(false);
   const [game, setGame] = useState<Game | null>(null), [load, setLoad] = useState({ f: 0, label: 'Starting' }), [error, setError] = useState('');
-  const [mode, setMode] = useState<Mode>('menu'), [car, setCar] = useState<CarId>('gt'), [color, setColor] = useState(COLORS[0]), [sky, setSky] = useState<Conditions>('day'), [quality, setQuality] = useState<Quality>('high'), [vol, setVol] = useState(0.8);
+  const [mode, setMode] = useState<Mode>('menu'), [car, setCar] = useState<CarId>(DEFAULT_CAR), [color, setColor] = useState(COLORS[0]), [sky, setSky] = useState<Conditions>('day'), [quality, setQuality] = useState<Quality>('high'), [vol, setVol] = useState(0.8);
 
   useEffect(() => {
     if (started.current) return; started.current = true;

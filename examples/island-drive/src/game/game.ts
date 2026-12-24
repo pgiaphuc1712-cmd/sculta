@@ -4,7 +4,8 @@ import {
 } from 'three';
 import { BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
-import { loadAssets, type Assets, type SkyId } from './assets';
+import { loadAssets, loadCar, type Assets, type SkyId } from './assets';
+import { CAR_ORDER, CAR_SPECS, DEFAULT_CAR, type CarId } from './car-specs';
 import { GameAudio } from './audio';
 import { buildCar, poseCar, type CarView } from './carmodel';
 import { buildCity, updateCity, type CityFx } from './city';
@@ -13,11 +14,10 @@ import { CITY_HALF, CITY_Y, clamp, HALF, LANES, lerp, N, smooth, World } from '.
 import { buildOcean, buildRoads, heightTexture, SKY_GLSL, Terrain, U } from './terrain';
 import { Traffic } from './traffic';
 import { Vegetation } from './vegetation';
-import { SPECS, Vehicle, type Input } from './vehicle';
+import { Vehicle, type Input } from './vehicle';
 
 export type Quality = 'low' | 'balanced' | 'high' | 'ultra' | 'max';
 export type Conditions = 'day' | 'sunset' | 'rain' | 'night' | 'nightrain';
-export type CarId = 'gt' | 'concept';
 export type Mode = 'menu' | 'drive' | 'pause' | 'map';
 interface Look { sky: SkyId; sun: number; sunC: number; env: number; bg: number; fog: number; fogC: number; exp: number; night: number; wet: number }
 const LOOKS: Record<Conditions, Look> = {
@@ -41,11 +41,11 @@ const GMAX = 110000;
 export class Game {
   renderer: WebGLRenderer; scene = new Scene(); cam = new PerspectiveCamera(58, 1, 0.12, 7000);
   world!: World; veh!: Vehicle; traffic!: Traffic; audio = new GameAudio();
-  mode: Mode = 'menu'; quality: Quality = 'high'; conditions: Conditions = 'day'; carId: CarId = 'gt'; color = COLORS[0]; camMode = 0;
+  mode: Mode = 'menu'; quality: Quality = 'high'; conditions: Conditions = 'day'; carId: CarId = DEFAULT_CAR; color = COLORS[0]; camMode = 0;
   mapCanvas!: HTMLCanvasElement; fps = 60; ready = false; toast = { text: '', t: 0 };
   race: { on: boolean; count: number; t: number; cp: number; total: number; splits: number[]; best: number; done: number } = { on: false, count: 0, t: 0, cp: 0, total: 14, splits: [], best: Number(localStorage.getItem('island-best') || 0), done: 0 };
   odo = 0; top = 0; touch: Input = { throttle: 0, brake: 0, steer: 0, hand: false }; onMode: (m: Mode) => void = () => {}; onQuality: (q: Quality) => void = () => {};
-  private assets!: Assets; private views = {} as Record<CarId, CarView>; private terrain!: Terrain; private veg!: Vegetation; private cityFx!: CityFx;
+  private assets!: Assets; private views = {} as Partial<Record<CarId, CarView>>; private terrain!: Terrain; private veg!: Vegetation; private cityFx!: CityFx;
   private sun = new DirectionalLight(0xffffff, 3); private sunDir = new Vector3(0, 1, 0); private spot = new SpotLight(0xf3f6ff, 0, 130, 0.62, 0.55, 1.4); private spotT = new Object3D();
   private dome!: Mesh; private roadsG!: Group; private refRT = new WebGLRenderTarget(640, 360, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }); private refCam = new PerspectiveCamera(); private rain = makeRain(); private parts = new Particles(); private skids = new Skids(); private gate = new Group();
   private composer!: EffectComposer; private ao!: any; private mb = new MotionBlur(); private mbPass!: EffectPass; private tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
@@ -73,8 +73,9 @@ export class Game {
     this.veg = new Vegetation(w, this.renderer, GMAX); this.scene.add(this.veg.group);
     progress(0.86, 'Filling the roads'); await wait();
     this.traffic = new Traffic(w, a, 42); this.scene.add(this.traffic.group);
-    for (const id of ['gt', 'concept'] as CarId[]) { this.views[id] = buildCar(id, a); this.scene.add(this.views[id].root); }
-    this.veh = new Vehicle(w, SPECS.gt);
+    // hero models load lazily on selection; only the default car is built now
+    this.veh = new Vehicle(w, CAR_SPECS[DEFAULT_CAR]);
+    await this.setCar(DEFAULT_CAR);
     this.dome = new Mesh(new SphereGeometry(6000, 48, 24), new ShaderMaterial({
       side: BackSide, depthWrite: false, uniforms: { ...U },
       vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
@@ -87,7 +88,7 @@ export class Game {
     for (const x of [-9.4, 9.4]) { const m = new Mesh(new CylinderGeometry(0.16, 0.16, 26, 10, 1, true), beam); m.position.set(x, 13, 0); this.gate.add(m); }
     const bar = new Mesh(new CylinderGeometry(0.1, 0.1, 18.8, 8), beam); bar.rotation.z = Math.PI / 2; bar.position.y = 7; this.gate.add(bar); this.gate.visible = false; this.scene.add(this.gate);
     this.buildComposer(); this.buildMap();
-    this.setCar('gt'); this.setColor(this.color); this.setConditions('day'); this.setQuality(this.quality); this.menuSpot();
+    this.setColor(this.color); this.setConditions('day'); this.setQuality(this.quality); this.menuSpot();
     this.listen(); this.resize();
     progress(0.94, 'Compiling shaders'); await wait();
     this.terrain.update(this.cam, 1); this.frame(0.016); progress(1, 'Ready'); this.ready = true;
@@ -122,7 +123,16 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- settings
-  setCar(id: CarId) { this.carId = id; const v = this.veh; v.setSpec(SPECS[id]); this.audio.setCar(id); for (const k of ['gt', 'concept'] as CarId[]) this.views[k].root.visible = k === id; }
+  /** Switches physics + sound immediately and builds the hero model on first
+   *  selection (cached afterwards); the previous car stays visible until ready. */
+  async setCar(id: CarId) {
+    this.carId = id; this.veh.setSpec(CAR_SPECS[id]); this.audio.setCar(id);
+    if (!this.views[id]) {
+      const v = buildCar(id, await loadCar(id), CAR_SPECS[id]);
+      this.views[id] = v; this.scene.add(v.root); v.paint[0].color.set(this.color);
+    }
+    for (const k of CAR_ORDER) { const w = this.views[k]; if (w) w.root.visible = k === id; }
+  }
   setColor(c: number) { this.color = c; for (const v of Object.values(this.views)) v.paint[0].color.set(c); }
   setConditions(id: Conditions) {
     this.conditions = id; const l = LOOKS[id], s = this.assets.sky[l.sky], sc = this.scene;
@@ -238,7 +248,7 @@ export class Game {
     }
     this.toast.t = Math.max(0, this.toast.t - dt);
     v.matrix(clamp(this.acc * 120, 0, 1), this.carM, this.pPos, this.pQuat);
-    const cv = this.views[this.carId]; cv.root.position.copy(this.pPos); cv.root.quaternion.copy(this.pQuat); poseCar(cv, v, U.uNight.value);
+    const cv = this.views[this.carId]; if (cv) { cv.root.position.copy(this.pPos); cv.root.quaternion.copy(this.pQuat); poseCar(cv, v, U.uNight.value); }
     const f = new Vector3(0, 0, -1).applyQuaternion(this.pQuat); if (this.spot.visible) { this.spot.position.copy(this.pPos).addScaledVector(f, 2.1); this.spot.position.y += 0.25; this.spotT.position.copy(this.pPos).addScaledVector(f, 26); this.spotT.position.y -= 1.0; }
     this.camera(dt, f); U.uCam.value.copy(this.cam.position); this.dome.position.copy(this.cam.position);
     // shadow window follows the view, snapped to texels so edges do not crawl
@@ -275,7 +285,7 @@ export class Game {
     const v = this.veh, c = this.cam, p = this.pPos, s = v.speed, cv = this.views[this.carId], D = this.drag; let fov = 58, near = 0.25;
     D.idle += dt; if (D.idle > 1.6 && s > 2 && !D.on) { D.yaw *= Math.exp(-dt * 3); D.pitch *= Math.exp(-dt * 3); }
     this.shake *= Math.exp(-dt * 5);
-    cv.glass.forEach((g) => (g.opacity = this.camMode === 3 && this.mode !== 'menu' ? 0.08 : 0.42));
+    cv?.glass.forEach((g) => (g.opacity = this.camMode === 3 && this.mode !== 'menu' ? 0.08 : 0.42));
     if (this.mode === 'menu') {
       this.orbit += dt * 0.09; const a = v.yaw() + this.orbit + D.yaw, r = 6.4;
       c.position.set(p.x + Math.sin(a) * r, p.y + 0.75 + D.pitch * 2 + Math.sin(this.orbit * 0.7) * 0.25, p.z + Math.cos(a) * r);
@@ -293,7 +303,7 @@ export class Game {
       if (this.track.distanceTo(p) > 85) { const dir = s > 2 ? v.vel.clone().normalize() : f.clone(), side = Math.random() < 0.5 ? -1 : 1, q = p.clone().addScaledVector(dir, 48); const inC = Math.max(Math.abs(q.x), Math.abs(q.z)) < CITY_HALF; const o = inC ? 8.8 : 11; q.x += -dir.z * side * o; q.z += dir.x * side * o; q.y = Math.max(this.world.ground(q.x, q.z).h, 0) + 1.1 + Math.random() * 2.2; this.track.copy(q); }
       c.position.copy(this.track); c.lookAt(p.x, p.y + 0.2, p.z); fov = clamp(1100 / Math.max(this.track.distanceTo(p), 10), 13, 62);
     } else {
-      const e = this.camMode === 2 ? new Vector3(0, 0.55, -0.75) : cv.eye.clone(); c.position.copy(e.applyQuaternion(this.pQuat).add(p)); const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), D.yaw + (this.keys.has('KeyB') ? Math.PI : 0) - v.steer * 0.25); const q2 = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.045 - D.pitch);
+      const e = this.camMode === 2 || !cv ? new Vector3(0, 0.55, -0.75) : cv.eye.clone(); c.position.copy(e.applyQuaternion(this.pQuat).add(p)); const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), D.yaw + (this.keys.has('KeyB') ? Math.PI : 0) - v.steer * 0.25); const q2 = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.045 - D.pitch);
       c.quaternion.copy(this.pQuat).multiply(q).multiply(q2); fov = (this.camMode === 3 ? 66 : 62) + clamp(s / 85, 0, 1) * 13; near = 0.08;
     }
     const sh = this.shake * 0.12 + (this.mode === 'drive' && this.camMode < 4 ? smooth(35, 90, s) * 0.006 + (v.wheels.some((w) => w.grounded && w.surf > 1) ? Math.min(s, 25) * 0.0007 : 0) : 0);

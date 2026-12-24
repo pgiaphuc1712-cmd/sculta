@@ -1,6 +1,6 @@
-// Build lightweight Island Drive editions of two Sculta cars:
-//   gt slot      <- tamarack-62  (RWD V8 classic racer)
-//   concept slot <- regalia-l08  (AWD V12 gran turismo)
+// Build lightweight Island Drive editions of all 11 Sculta cars (hero ~170k
+// tris + traffic LOD ~28k tris), written to island-drive/public/cars/ so the
+// single-file bundle stays lean; the loader fetches them by slug name.
 // Simplify geometry (meshopt), compress, rotate so the nose faces -Z (the
 // sample game's car convention), and rename materials to the names its
 // buildCar()/lodType() already understand (Body_Color / Glass / Headlight /
@@ -15,12 +15,9 @@ import { EXTTextureWebP, EXTMeshoptCompression, KHRMaterialsClearcoat, KHRMateri
 import { dedup, weld, simplify, prune, meshopt, textureCompress } from '@gltf-transform/functions';
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 
-const JOBS = [
-  { slug: 'tamarack-62', out: 'ferrari.glb', ratio: 0.5 },
-  { slug: 'tamarack-62', out: 'ferrari_lod.glb', ratio: 0.015, lod: true },
-  { slug: 'regalia-l08', out: 'concept.glb', ratio: 0.3 },
-  { slug: 'regalia-l08', out: 'concept_lod.glb', ratio: 0.015, lod: true },
-];
+const SLUGS = ['vesper-k04', 'vane-02', 'aeris-r09', 'noctis-g12', 'sola-s06', 'lumen-c05',
+  'strata-x03', 'forma-p16', 'regalia-l08', 'tidewater-63', 'tamarack-62'];
+const JOBS = [];
 function countTris(doc) {
   let n = 0;
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
@@ -36,7 +33,8 @@ const io = new NodeIO()
     KHRMaterialsSpecular, KHRMaterialsTransmission, KHRMaterialsIridescence, KHRMaterialsAnisotropy,
     KHRLightsPunctual, KHRMeshQuantization])
   .registerDependencies({ sharp });
-const OUT = new URL('../../island-drive/src/assets/car/', import.meta.url).pathname;
+const OUT = new URL('../../island-drive/public/cars/', import.meta.url).pathname;
+fs.mkdirSync(OUT, { recursive: true });
 
 function quatMul(a, b) { // a * b (apply b first), [x,y,z,w]
   const [ax, ay, az, aw] = a, [bx, by, bz, bw] = b;
@@ -84,6 +82,14 @@ function stripTextures(doc) {
       try { m.setTexture(slot, null); } catch { /* older key names */ }
     }
   }
+}
+
+for (const slug of SLUGS) {
+  const d0 = await io.read(`assets/cars/${slug}/model.glb`);
+  const tris = countTris(d0);
+  JOBS.push({ slug, out: `${slug}.glb`, ratio: Math.min(0.65, 170000 / tris) });
+  JOBS.push({ slug, out: `${slug}_lod.glb`, ratio: Math.min(0.06, 28000 / tris), lod: true });
+  console.log(`${slug}: source tris ${tris}`);
 }
 
 for (const job of JOBS) {

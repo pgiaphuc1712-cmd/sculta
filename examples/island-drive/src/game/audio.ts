@@ -3,17 +3,19 @@ import type { Vehicle } from './vehicle';
 import { GameAudio as ScultaAudio } from './sculta-audio.js';
 // @ts-ignore
 import { SPECS } from './sculta-specs.js';
+import { CAR_ORDER } from './car-specs';
 
 /** Island Drive GameAudio API, backed by the Sculta firing-order engine synth:
  *  each car keeps its own real engine voice (flat-plane V8 / V12), overrun
  *  crackle, tyre squeal by surface, wind and impact thumps. */
 const SURF: Record<number, string> = { 0: 'asphalt', 1: 'sidewalk', 2: 'grass', 3: 'gravel', 4: 'gravel' };
-const SLUG: Record<string, string> = { gt: 'tamarack-62', concept: 'regalia-l08' };
+// car ids ARE Sculta slugs now (see car-specs.ts); the synth keys specs by slug
+const SLUG: Record<string, string> = Object.fromEntries(CAR_ORDER.map((id) => [id, id]));
 
 export class GameAudio {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private eng: any = null;
-  private carId = 'gt';
+  private carId = 'tamarack-62';
   private vol = 0.8;
   private prevGear = 1;
   private rainGain: GainNode | null = null;
@@ -29,12 +31,13 @@ export class GameAudio {
     if (!this.rainGain && this.eng.ctx && this.eng.master) {
       const c = this.eng.ctx;
       const src = c.createBufferSource();
-      src.buffer = this.eng.makeNoise ? this.eng.makeNoise(3) : null;
-      if (src.buffer) {
+      const eng = this.eng as { makeNoise?: (s: number) => AudioBuffer | null } | null;
+      const buf: AudioBuffer | null = eng?.makeNoise ? eng.makeNoise(3) : null;
+      if (buf) { src.buffer = buf;
         src.loop = true;
         const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2600;
-        this.rainGain = c.createGain(); this.rainGain.gain.value = 0;
-        src.connect(f).connect(this.rainGain).connect(this.eng.master);
+        const rg = c.createGain(); rg.gain.value = 0; this.rainGain = rg;
+        src.connect(f).connect(rg).connect(this.eng.master);
         src.start();
       }
     }

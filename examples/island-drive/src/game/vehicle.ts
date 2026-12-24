@@ -2,13 +2,21 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { clamp, lerp, ROAD_HW, smooth, type Collider, type World } from './layout';
 
 export interface CarSpec {
-  name: string; mass: number; hx: number; hz: number; front: number; rear: number; track: number; radius: number;
-  torque: number; idle: number; redline: number; gears: number[]; final: number; grip: number; drag: number; awd: number; brake: number;
+  name: string; eng: string; drive: string; mass: number; hx: number; hz: number; front: number; rear: number; track: number; radius: number;
+  torque: number; curve: [number, number][]; idle: number; redline: number; gears: number[]; final: number;
+  grip: number; drag: number; downforce: number; awd: number; brake: number; ev: boolean; colour: number;
 }
-export const SPECS: Record<string, CarSpec> = {
-  gt: { name: 'Tamarack 62', mass: 1360, hx: 1.0, hz: 2.36, front: -1.397, rear: 1.397, track: 0.785, radius: 0.353, torque: 690, idle: 1050, redline: 8000, gears: [3.0, 1.8, 1.3, 1.0], final: 3.6, grip: 1.28, drag: 0.52, awd: 0, brake: 1 },
-  concept: { name: 'Regalia L-08', mass: 1960, hx: 1.05, hz: 2.56, front: -1.633, rear: 1.633, track: 0.861, radius: 0.372, torque: 700, idle: 700, redline: 7000, gears: [3.6, 2.15, 1.52, 1.15, 0.9, 0.72], final: 3.15, grip: 1.13, drag: 0.45, awd: 0.5, brake: 1 },
-};
+
+/** Real torque at `rpm` from the car's measured curve (linear between points,
+ *  clamped to the ends) — replaces the sample's single generic curve. */
+export function torqueAt(s: CarSpec, rpm: number): number {
+  const c = s.curve;
+  if (rpm <= c[0][0]) return c[0][1];
+  for (let i = 1; i < c.length; i++) {
+    if (rpm <= c[i][0]) { const t = (rpm - c[i - 1][0]) / (c[i][0] - c[i - 1][0]); return c[i - 1][1] + (c[i][1] - c[i - 1][1]) * t; }
+  }
+  return c[c.length - 1][1];
+}
 
 export interface Input { throttle: number; brake: number; steer: number; hand: boolean }
 export interface Wheel {
@@ -105,9 +113,8 @@ export class Vehicle {
     }
     rpmT = Math.min(rpmT, s.redline);
     this.rpm = lerp(this.rpm, rpmT, 1 - Math.exp(-dt * 12));
-    const rn = clamp(this.rpm / s.redline, 0, 1);
-    const curve = 0.55 + 0.75 * rn - 0.42 * rn * rn * rn;
-    let engine = this.shiftT > 0.04 ? 0 : (s.torque * curve * this.throttle * ratio * 0.88) / s.radius;
+    // torque comes from this car's own measured curve, not a shared formula
+    let engine = this.shiftT > 0.04 ? 0 : (torqueAt(s, this.rpm) * this.throttle * ratio * 0.88) / s.radius;
     if (wheelRpm > s.redline * 1.01) engine = 0;
     if (this.throttle < 0.05) engine = -s.torque * 0.11 * ratio / s.radius * clamp(Math.abs(vf) / 5, 0, 1);
     if (this.reverse) engine = vf < -14 ? 0 : -engine;
@@ -117,7 +124,7 @@ export class Vehicle {
     force.set(0, -G * s.mass, 0); torq.set(0, 0, 0);
     const v = this.speed;
     force.addScaledVector(this.vel, -s.drag * v);
-    force.addScaledVector(up, -0.95 * vf * vf);
+    force.addScaledVector(up, -s.downforce * vf * vf); // downforce scales with this car's CdA
     let grounded = 0;
     const wheels = this.wheels;
     for (const w of wheels) {
