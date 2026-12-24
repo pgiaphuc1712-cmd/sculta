@@ -1,0 +1,161 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        -1.46,
+        0.45,
+        0.9547
+      ],
+      "spinNode": "Wheel_FL",
+      "radius": 0.45,
+      "steerNodes": [
+        "Monobloc caliper FL",
+        "Spindle FL",
+        "Upright FL",
+        "Lower_FL",
+        "Upper_FL",
+        "Coil_FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        -1.46,
+        0.45,
+        -0.9547
+      ],
+      "spinNode": "Wheel_FR",
+      "radius": 0.45,
+      "steerNodes": [
+        "Monobloc caliper FR",
+        "Spindle FR",
+        "Upright FR",
+        "Lower_FR",
+        "Upper_FR",
+        "Coil_FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        1.46,
+        0.45,
+        0.9547
+      ],
+      "spinNode": "Wheel_RL",
+      "radius": 0.45,
+      "steerNodes": [
+        "Monobloc caliper RL",
+        "Spindle RL",
+        "Upright RL",
+        "Lower_RL",
+        "Upper_RL",
+        "Coil_RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        1.46,
+        0.45,
+        -0.9547
+      ],
+      "spinNode": "Wheel_RR",
+      "radius": 0.45,
+      "steerNodes": [
+        "Monobloc caliper RR",
+        "Spindle RR",
+        "Upright RR",
+        "Lower_RR",
+        "Upper_RR",
+        "Coil_RR"
+      ]
+    }
+  },
+  "forward": [
+    -1,
+    0,
+    0
+  ],
+  "spinAxis": [
+    0,
+    0,
+    1
+  ],
+  "longAxis": 0,
+  "frontSign": -1,
+  "size": [
+    4.6739,
+    2.1063,
+    2.336
+  ],
+  "bbox": {
+    "min": [
+      -2.337,
+      0,
+      -1.168
+    ],
+    "max": [
+      2.337,
+      2.1063,
+      1.168
+    ]
+  },
+  "roles": {
+    "paint": [
+      "01 | dune ivory"
+    ],
+    "glass": [
+      "05 | smoked sapphire",
+      "15 | glacier glass"
+    ],
+    "lamps": [
+      "20 | instruments",
+      "21 | OLED",
+      "14 | amber",
+      "08 | ion DRL",
+      "09 | ruby light guide"
+    ],
+    "body": [
+      "03 | sport compound",
+      "23 | tangerine",
+      "02 | cavity",
+      "06 | turned alloy",
+      "07 | forged tungsten",
+      "12 | satin magnesium",
+      "10 | ceramic saffron",
+      "11 | ceramic rotor",
+      "13 | anodized",
+      "16 | nomex",
+      "17 | espresso hide",
+      "18 | Dune 07",
+      "24 | cobalt",
+      "22 | alcantara",
+      "19 | linen thread",
+      "04 | graphite twill"
+    ]
+  },
+  "materialNames": [
+    "03 | sport compound",
+    "23 | tangerine",
+    "02 | cavity",
+    "06 | turned alloy",
+    "07 | forged tungsten",
+    "12 | satin magnesium",
+    "10 | ceramic saffron",
+    "11 | ceramic rotor",
+    "13 | anodized",
+    "01 | dune ivory",
+    "16 | nomex",
+    "17 | espresso hide",
+    "18 | Dune 07",
+    "24 | cobalt",
+    "20 | instruments",
+    "22 | alcantara",
+    "19 | linen thread",
+    "04 | graphite twill",
+    "21 | OLED",
+    "05 | smoked sapphire",
+    "14 | amber",
+    "08 | ion DRL",
+    "09 | ruby light guide",
+    "15 | glacier glass"
+  ]
+}

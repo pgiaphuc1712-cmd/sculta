@@ -1,0 +1,141 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        -1.315,
+        0.341,
+        0.8005
+      ],
+      "spinNode": "Wheel_FL",
+      "radius": 0.3408,
+      "steerNodes": [
+        "Monobloc caliper FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        -1.315,
+        0.341,
+        -0.8005
+      ],
+      "spinNode": "Wheel_FR",
+      "radius": 0.3408,
+      "steerNodes": [
+        "Monobloc caliper FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        1.315,
+        0.356,
+        0.8125
+      ],
+      "spinNode": "Wheel_RL",
+      "radius": 0.3557,
+      "steerNodes": [
+        "Monobloc caliper RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        1.315,
+        0.356,
+        -0.8125
+      ],
+      "spinNode": "Wheel_RR",
+      "radius": 0.3557,
+      "steerNodes": [
+        "Monobloc caliper RR"
+      ]
+    }
+  },
+  "forward": [
+    -1,
+    0,
+    0
+  ],
+  "spinAxis": [
+    0,
+    0,
+    1
+  ],
+  "longAxis": 0,
+  "frontSign": -1,
+  "size": [
+    4.3526,
+    1.1485,
+    2.216
+  ],
+  "bbox": {
+    "min": [
+      -2.1797,
+      0.0002,
+      -1.108
+    ],
+    "max": [
+      2.1729,
+      1.1488,
+      1.108
+    ]
+  },
+  "roles": {
+    "paint": [
+      "01 | verde marina"
+    ],
+    "glass": [
+      "15 | sea glass",
+      "05 | smoked sapphire"
+    ],
+    "lamps": [
+      "20 | instruments",
+      "09 | ruby light guide",
+      "21 | OLED",
+      "08 | ion DRL"
+    ],
+    "body": [
+      "13 | midnight enamel",
+      "04 | graphite twill",
+      "07 | forged tungsten",
+      "12 | satin champagne",
+      "02 | cavity",
+      "22 | alcantara",
+      "17 | espresso hide",
+      "16 | saddle leather",
+      "19 | linen thread",
+      "06 | turned alloy",
+      "25 | courtesy light",
+      "26 | linen enamel",
+      "24 | Verde cam covers",
+      "23 | burnished copper",
+      "03 | sport compound",
+      "10 | ceramic saffron",
+      "11 | ceramic rotor"
+    ]
+  },
+  "materialNames": [
+    "01 | verde marina",
+    "13 | midnight enamel",
+    "04 | graphite twill",
+    "07 | forged tungsten",
+    "12 | satin champagne",
+    "02 | cavity",
+    "15 | sea glass",
+    "22 | alcantara",
+    "17 | espresso hide",
+    "16 | saddle leather",
+    "19 | linen thread",
+    "06 | turned alloy",
+    "05 | smoked sapphire",
+    "20 | instruments",
+    "09 | ruby light guide",
+    "21 | OLED",
+    "08 | ion DRL",
+    "25 | courtesy light",
+    "26 | linen enamel",
+    "24 | Verde cam covers",
+    "23 | burnished copper",
+    "03 | sport compound",
+    "10 | ceramic saffron",
+    "11 | ceramic rotor"
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        -1.43,
+        0.354,
+        0.8405
+      ],
+      "spinNode": "Wheel_FL",
+      "radius": 0.3537,
+      "steerNodes": [
+        "Monobloc caliper FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        -1.43,
+        0.354,
+        -0.8405
+      ],
+      "spinNode": "Wheel_FR",
+      "radius": 0.3537,
+      "steerNodes": [
+        "Monobloc caliper FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        1.43,
+        0.369,
+        0.8385
+      ],
+      "spinNode": "Wheel_RL",
+      "radius": 0.3687,
+      "steerNodes": [
+        "Monobloc caliper RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        1.43,
+        0.369,
+        -0.8385
+      ],
+      "spinNode": "Wheel_RR",
+      "radius": 0.3687,
+      "steerNodes": [
+        "Monobloc caliper RR"
+      ]
+    }
+  },
+  "forward": [
+    -1,
+    0,
+    0
+  ],
+  "spinAxis": [
+    0,
+    0,
+    1
+  ],
+  "longAxis": 0,
+  "frontSign": -1,
+  "size": [
+    4.6939,
+    1.2975,
+    2.242
+  ],
+  "bbox": {
+    "min": [
+      -2.344,
+      0.0003,
+      -1.121
+    ],
+    "max": [
+      2.3499,
+      1.2978,
+      1.121
+    ]
+  },
+  "roles": {
+    "paint": [
+      "01 | oxblood lacquer"
+    ],
+    "glass": [
+      "15 | heat reflective glass",
+      "05 | smoked sapphire"
+    ],
+    "lamps": [
+      "08 | ion DRL",
+      "09 | ruby light guide",
+      "20 | instruments",
+      "21 | OLED",
+      "29 | amber silk"
+    ],
+    "body": [
+      "13 | enamel",
+      "12 | brushed argent",
+      "04 | graphite twill",
+      "07 | forged tungsten",
+      "02 | cavity",
+      "06 | turned alloy",
+      "22 | alcantara",
+      "16 | saddle leather",
+      "17 | espresso hide",
+      "19 | linen thread",
+      "24 | champagne bronze",
+      "27 | titanium",
+      "25 | turned nickel",
+      "28 | cutaway liner",
+      "26 | wrinkle red",
+      "30 | braided hoses",
+      "03 | sport compound",
+      "10 | ceramic bronze",
+      "11 | ceramic rotor"
+    ]
+  },
+  "materialNames": [
+    "01 | oxblood lacquer",
+    "15 | heat reflective glass",
+    "13 | enamel",
+    "12 | brushed argent",
+    "04 | graphite twill",
+    "07 | forged tungsten",
+    "02 | cavity",
+    "05 | smoked sapphire",
+    "08 | ion DRL",
+    "06 | turned alloy",
+    "09 | ruby light guide",
+    "22 | alcantara",
+    "16 | saddle leather",
+    "17 | espresso hide",
+    "19 | linen thread",
+    "20 | instruments",
+    "21 | OLED",
+    "24 | champagne bronze",
+    "29 | amber silk",
+    "27 | titanium",
+    "25 | turned nickel",
+    "28 | cutaway liner",
+    "26 | wrinkle red",
+    "30 | braided hoses",
+    "03 | sport compound",
+    "10 | ceramic bronze",
+    "11 | ceramic rotor"
+  ]
+}

@@ -1,0 +1,816 @@
+[
+  {
+    "no": 1,
+    "slug": "vesper-k04",
+    "name": "Vesper K-04",
+    "tag": "Rift livery",
+    "blurb": "Rift livery",
+    "glb": "assets/cars/vesper-k04/model.glb",
+    "poster": "assets/cars/vesper-k04/poster.jpg",
+    "sizeMB": 18.87,
+    "rig": null,
+    "derived": {
+      "size_m": [
+        4.7998,
+        1.119,
+        2.124
+      ],
+      "bbox_min": [
+        -2.3998,
+        0.0003,
+        -1.062
+      ],
+      "bbox_max": [
+        2.3999,
+        1.1192,
+        1.062
+      ],
+      "tris": 832440,
+      "nodes": 688,
+      "hasImages": true,
+      "materialCount": 22
+    },
+    "rigAuto": {
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "spinAxis": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        4.7998,
+        1.119,
+        2.124
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "01 | RIFT • race"
+      ],
+      "glass": [
+        "15 | RIFT • visor",
+        "05 | smoked sapphire"
+      ],
+      "lamps": [
+        "08 | ion DRL",
+        "09 | ruby light guide",
+        "25 | airbrake LED"
+      ]
+    }
+  },
+  {
+    "no": 2,
+    "slug": "vane-02",
+    "name": "Vane 02",
+    "tag": "Kairo livery",
+    "blurb": "Kairo livery",
+    "glb": "assets/cars/vane-02/model.glb",
+    "poster": "assets/cars/vane-02/poster.jpg",
+    "sizeMB": 18.39,
+    "rig": null,
+    "derived": {
+      "size_m": [
+        4.32,
+        1.2479,
+        2.1469
+      ],
+      "bbox_min": [
+        -2.16,
+        0.0002,
+        -1.0734
+      ],
+      "bbox_max": [
+        2.16,
+        1.2482,
+        1.0734
+      ],
+      "tris": 851324,
+      "nodes": 1034,
+      "hasImages": true,
+      "materialCount": 25
+    },
+    "rigAuto": {
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "spinAxis": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        4.32,
+        1.2479,
+        2.1469
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "01 | KAIRO • race"
+      ],
+      "glass": [
+        "05 | smoked sapphire",
+        "15 | KAIRO • visor"
+      ],
+      "lamps": [
+        "28 | telemetry",
+        "08 | honey light",
+        "09 | ruby light guide"
+      ]
+    }
+  },
+  {
+    "no": 3,
+    "slug": "aeris-r09",
+    "name": "Aeris R-09",
+    "tag": "Track hypercar",
+    "blurb": "Track hypercar",
+    "glb": "assets/cars/aeris-r09/model.glb",
+    "poster": "assets/cars/aeris-r09/poster.jpg",
+    "sizeMB": 15.91,
+    "rig": null,
+    "derived": {
+      "size_m": [
+        5,
+        1.0869,
+        2.0812
+      ],
+      "bbox_min": [
+        -2.503,
+        0.0002,
+        -1.0406
+      ],
+      "bbox_max": [
+        2.497,
+        1.0871,
+        1.0406
+      ],
+      "tris": 697166,
+      "nodes": 724,
+      "hasImages": true,
+      "materialCount": 17
+    },
+    "rigAuto": {
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "spinAxis": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        5,
+        1.0869,
+        2.0812
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "01 | papaya satin"
+      ],
+      "glass": [
+        "05 | smoked sapphire"
+      ],
+      "lamps": [
+        "08 | ion DRL",
+        "09 | ruby light guide",
+        "13 | amber metal",
+        "19 | telemetry"
+      ]
+    }
+  },
+  {
+    "no": 4,
+    "slug": "noctis-g12",
+    "name": "Noctis G-12",
+    "tag": "Front-engine GT",
+    "blurb": "Front-engine GT",
+    "glb": "assets/cars/noctis-g12/model.glb",
+    "poster": "assets/cars/noctis-g12/poster.jpg",
+    "sizeMB": 27.86,
+    "rig": null,
+    "derived": {
+      "size_m": [
+        4.6939,
+        1.2975,
+        2.242
+      ],
+      "bbox_min": [
+        -2.344,
+        0.0003,
+        -1.121
+      ],
+      "bbox_max": [
+        2.3499,
+        1.2978,
+        1.121
+      ],
+      "tris": 1462064,
+      "nodes": 1873,
+      "hasImages": true,
+      "materialCount": 27
+    },
+    "rigAuto": {
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "spinAxis": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        4.6939,
+        1.2975,
+        2.242
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "01 | oxblood lacquer"
+      ],
+      "glass": [
+        "15 | heat reflective glass",
+        "05 | smoked sapphire"
+      ],
+      "lamps": [
+        "08 | ion DRL",
+        "09 | ruby light guide",
+        "20 | instruments",
+        "21 | OLED",
+        "29 | amber silk"
+      ]
+    }
+  },
+  {
+    "no": 5,
+    "slug": "sola-s06",
+    "name": "Sola S-06",
+    "tag": "Open speedster",
+    "blurb": "Open speedster",
+    "glb": "assets/cars/sola-s06/model.glb",
+    "poster": "assets/cars/sola-s06/poster.jpg",
+    "sizeMB": 20.93,
+    "rig": null,
+    "derived": {
+      "size_m": [
+        4.3526,
+        1.1485,
+        2.216
+      ],
+      "bbox_min": [
+        -2.1797,
+        0.0002,
+        -1.108
+      ],
+      "bbox_max": [
+        2.1729,
+        1.1488,
+        1.108
+      ],
+      "tris": 1087452,
+      "nodes": 1507,
+      "hasImages": true,
+      "materialCount": 24
+    },
+    "rigAuto": {
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "spinAxis": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        4.3526,
+        1.1485,
+        2.216
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "01 | verde marina"
+      ],
+      "glass": [
+        "15 | sea glass",
+        "05 | smoked sapphire"
+      ],
+      "lamps": [
+        "20 | instruments",
+        "09 | ruby light guide",
+        "21 | OLED",
+        "08 | ion DRL"
+      ]
+    }
+  },
+  {
+    "no": 6,
+    "slug": "lumen-c05",
+    "name": "Lumen C-05",
+    "tag": "Pop-up headlights",
+    "blurb": "Pop-up headlights",
+    "glb": "assets/cars/lumen-c05/model.glb",
+    "poster": "assets/cars/lumen-c05/poster.jpg",
+    "sizeMB": 17.17,
+    "rig": null,
+    "derived": {
+      "size_m": [
+        4.4446,
+        1.183,
+        2.21
+      ],
+      "bbox_min": [
+        -2.2166,
+        0,
+        -1.105
+      ],
+      "bbox_max": [
+        2.228,
+        1.183,
+        1.105
+      ],
+      "tris": 990556,
+      "nodes": 1408,
+      "hasImages": true,
+      "materialCount": 26
+    },
+    "rigAuto": {
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "spinAxis": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        4.4446,
+        1.183,
+        2.21
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "01 | ice silver"
+      ],
+      "glass": [
+        "15 | smoke glass",
+        "05 | smoked sapphire"
+      ],
+      "lamps": [
+        "20 | instruments",
+        "21 | OLED",
+        "08 | ion DRL",
+        "09 | ruby light guide",
+        "25 | footlight"
+      ]
+    }
+  },
+  {
+    "no": 7,
+    "slug": "strata-x03",
+    "name": "Strata X-03",
+    "tag": "Rally raid",
+    "blurb": "Rally raid",
+    "glb": "assets/cars/strata-x03/model.glb",
+    "poster": "assets/cars/strata-x03/poster.jpg",
+    "sizeMB": 20.85,
+    "rig": null,
+    "derived": {
+      "size_m": [
+        4.6739,
+        2.1063,
+        2.336
+      ],
+      "bbox_min": [
+        -2.337,
+        0,
+        -1.168
+      ],
+      "bbox_max": [
+        2.337,
+        2.1063,
+        1.168
+      ],
+      "tris": 1018524,
+      "nodes": 1568,
+      "hasImages": true,
+      "materialCount": 24
+    },
+    "rigAuto": {
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "spinAxis": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        4.6739,
+        2.1063,
+        2.336
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "01 | dune ivory"
+      ],
+      "glass": [
+        "05 | smoked sapphire",
+        "15 | glacier glass"
+      ],
+      "lamps": [
+        "20 | instruments",
+        "21 | OLED",
+        "14 | amber",
+        "08 | ion DRL",
+        "09 | ruby light guide"
+      ]
+    }
+  },
+  {
+    "no": 8,
+    "slug": "forma-p16",
+    "name": "Forma P-16",
+    "tag": "Serviceable track car",
+    "blurb": "Serviceable track car",
+    "glb": "assets/cars/forma-p16/model.glb",
+    "poster": "assets/cars/forma-p16/poster.png",
+    "sizeMB": 17.39,
+    "rig": null,
+    "derived": {
+      "size_m": [
+        5.0051,
+        1.1719,
+        2.0852
+      ],
+      "bbox_min": [
+        -2.5031,
+        0.0002,
+        -1.0426
+      ],
+      "bbox_max": [
+        2.502,
+        1.1722,
+        1.0426
+      ],
+      "tris": 853300,
+      "nodes": 1320,
+      "hasImages": true,
+      "materialCount": 40,
+      "tyre_mm": {
+        "d": 700,
+        "w": 333
+      }
+    },
+    "rigAuto": {
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "spinAxis": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        5.0051,
+        1.1719,
+        2.0852
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "Ink | midnight",
+        "Fire | Rosso rame",
+        "Milk | pearl",
+        "Livery Type",
+        "Livery Leaf",
+        "Launch Pearl",
+        "Livery Pearl",
+        "Livery Ink"
+      ],
+      "glass": [
+        "Garnet | reflector",
+        "Garnet | optical cover",
+        "Laminate | windscreen",
+        "Lamp | prism",
+        "Visor | fused silica",
+        "Optic | anodised",
+        "Optic | ice blue glass",
+        "05 | smoked sapphire",
+        "Lamp | prism"
+      ],
+      "lamps": [
+        "09 | ruby light guide",
+        "Number | electroluminescent",
+        "Marker | amber",
+        "09 | ruby light guide"
+      ]
+    }
+  },
+  {
+    "no": 9,
+    "slug": "regalia-l08",
+    "name": "Regalia L-08",
+    "tag": "Four-door Gran Turismo",
+    "blurb": "Four-door Gran Turismo",
+    "glb": "assets/cars/regalia-l08/model.glb",
+    "poster": "assets/cars/regalia-l08/poster.jpg",
+    "sizeMB": 18.78,
+    "rig": null,
+    "derived": {
+      "size_m": [
+        5.2997,
+        1.5294,
+        2.1939
+      ],
+      "bbox_min": [
+        -2.5853,
+        0,
+        -1.097
+      ],
+      "bbox_max": [
+        2.7143,
+        1.5294,
+        1.097
+      ],
+      "tris": 618566,
+      "nodes": 462,
+      "hasImages": true,
+      "materialCount": 32
+    },
+    "rigAuto": {
+      "forward": [
+        -1,
+        0,
+        0
+      ],
+      "spinAxis": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        5.2997,
+        1.5294,
+        2.1939
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "01 | Regalia teal"
+      ],
+      "glass": [
+        "15 | cabin glass",
+        "15 | panoramic glass",
+        "21 | mirror glass"
+      ],
+      "lamps": [
+        "08 | headlight LED",
+        "10 | indicator amber",
+        "14 | lamp housing"
+      ]
+    }
+  },
+  {
+    "no": 10,
+    "slug": "tidewater-63",
+    "name": "Tidewater 63",
+    "tag": "Oval-track GT racer",
+    "blurb": "Works oval-track GT racer in teal and ivory with copper road wheels: full roll cage, front splitter, rear wing, twin hood extractors, fender louvres and brake ducts.",
+    "glb": "assets/cars/tidewater-63/model.glb",
+    "poster": "assets/cars/tidewater-63/poster.png",
+    "sizeMB": 7.01,
+    "rig": {
+      "src": "layout.html",
+      "corners": 4,
+      "paintMats": [
+        "Paint_Tidewater_Clearcoat"
+      ],
+      "lamps": [
+        "Light_White",
+        "Light_Red"
+      ],
+      "glassRe": "Glass|Windshield|RearWindow",
+      "shellRe": "^(InnerStructure|FrontBumper|RearBumper|Fender_|Door_|DoorGlass|QuarterGlass|Hood|DeckLid|Roof|Windshield|RearWindow|CowlPanel|QuarterPanel|SideSill|SideSkirt|FrontSplitter|Spoiler|MirrorSail|Mirror_Housing|Grille_|LowerIntake|NoseBand|TailBand|Taillight_|Headlight_|RainLight|BPillarTrim|Diffuser_|Undertray|SplitterRiser|SplitterRod)"
+    },
+    "derived": {
+      "size_m": [
+        2.0088,
+        1.3014,
+        4.6392
+      ],
+      "bbox_min": [
+        -1.0044,
+        0.0002,
+        -2.3249
+      ],
+      "bbox_max": [
+        1.0044,
+        1.3015,
+        2.3142
+      ],
+      "tris": 166262,
+      "nodes": 175,
+      "hasImages": true,
+      "materialCount": 29,
+      "wheelbase_m": 2.79,
+      "track_f_m": 1.624,
+      "track_r_m": 1.636,
+      "wheel_radius_m": 0.325,
+      "front_z": 1.395,
+      "tyre_mm": {
+        "d": 650,
+        "w": 298
+      }
+    },
+    "rigAuto": {
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "spinAxis": [
+        1,
+        0,
+        0
+      ],
+      "size": [
+        2.0088,
+        1.3014,
+        4.6392
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "Paint_Tidewater_Clearcoat"
+      ],
+      "glass": [
+        "Glass_Tinted",
+        "Glass_CeramicFrit",
+        "Mirror_Glass"
+      ],
+      "lamps": [
+        "Light_White",
+        "Lens_Clear",
+        "Lens_Projector",
+        "Light_Red",
+        "Lens_SmokedRed"
+      ]
+    }
+  },
+  {
+    "no": 11,
+    "slug": "tamarack-62",
+    "name": "Tamarack 62",
+    "tag": "Fendered oval racer",
+    "blurb": "Fendered oval-track GT racer in racing green and ivory: louvered hood over a front radiator, full cage, splitter, ducktail spoiler and quad exhausts.",
+    "glb": "assets/cars/tamarack-62/model.glb",
+    "poster": "assets/cars/tamarack-62/poster.png",
+    "sizeMB": 23.8,
+    "rig": {
+      "src": "layout.html",
+      "corners": 4,
+      "paintMats": [
+        "Paint_Livery",
+        "Paint_Black_Satin"
+      ],
+      "lamps": [
+        "LED_White",
+        "LED_Red"
+      ],
+      "glassRe": "Glass|Windshield|Rear_Window",
+      "shellRe": "^(Body_Side|Radiator|Arch_Liner|Gap_Seals|Front_Bulkhead|Rear_Bulkhead|Front_Bumper|Rear_Bumper|Front_Fender|Door_L|Door_R|Door_Glass|Door_Cards|Quarter_Glass|Hood|Deck_Lid|Roof|Windshield|Rear_Window|Cowl|Splitter|Spoiler|Grille_|Brake_Duct|Mirror_|Window_Channel|Windshield_Banner|Side_Skirt|Diffuser|Headlight_|Taillight_|Tail_Plate|Rain_Light|Antenna|Fuel_Flap|Rear_Valance)"
+    },
+    "derived": {
+      "size_m": [
+        4.897,
+        1.2831,
+        2.1018
+      ],
+      "bbox_min": [
+        -2.4705,
+        0.0003,
+        -1.0509
+      ],
+      "bbox_max": [
+        2.4264,
+        1.2835,
+        1.0509
+      ],
+      "tris": 686920,
+      "nodes": 157,
+      "hasImages": true,
+      "materialCount": 29,
+      "wheelbase_m": 0,
+      "track_f_m": 0,
+      "track_r_m": 0,
+      "wheel_radius_m": 0.353,
+      "front_z": 0,
+      "tyre_mm": {
+        "d": 705,
+        "w": 363
+      }
+    },
+    "rigAuto": {
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "spinAxis": [
+        0,
+        0,
+        -1
+      ],
+      "size": [
+        4.897,
+        1.2831,
+        2.1018
+      ],
+      "wheels": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "paint": [
+        "Paint_Black_Satin",
+        "Paint_Livery"
+      ],
+      "glass": [
+        "Mirror_Glass",
+        "Glass_Frit",
+        "Glass_Tinted",
+        "Glass_Clear",
+        "Lens_Optic"
+      ],
+      "lamps": [
+        "LED_White",
+        "LED_Red",
+        "Lens_Red"
+      ]
+    }
+  }
+]

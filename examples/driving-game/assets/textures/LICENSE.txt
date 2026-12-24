@@ -1,0 +1,28 @@
+Photo PBR surfaces in this directory are from ambientCG (https://ambientcg.com),
+released under Creative Commons CC0 1.0 Universal (public domain).
+
+  Asphalt012  -> asphalt_color.jpg / asphalt_normal.jpg / asphalt_roughness.jpg
+  Grass001    -> grass_color.jpg / grass_normal.jpg / grass_roughness.jpg
+  Concrete034 -> concrete_color.jpg / concrete_normal.jpg / concrete_roughness.jpg
+  Bricks051   -> brick_color.jpg / brick_normal.jpg / brick_roughness.jpg
+  Plaster003  -> plaster_color.jpg / plaster_normal.jpg / plaster_roughness.jpg
+  Facade006   -> glass_color.jpg / glass_normal.jpg / glass_roughness.jpg / glass_metalness.jpg
+
+Retrieved from public GitHub mirrors of the ambientCG 1K-JPG sets and re-encoded
+for the web (resized and re-compressed; the asphalt albedo was neutralised to
+remove a red crack-sealant tint and all colour maps were adjusted to physically
+plausible albedo: asphalt ~0.13, grass ~0.11, concrete ~0.38, brick ~0.28 red
+channel, plaster warmed toward stucco).
+
+Facade006 is used whole as the glass-tower facade (its measured grid is
+14 panes x 8 floors per tile); Bricks051 and Plaster003 are tiled at true
+world scale as the wall base under drawn windows (see src/world.js
+facadeTextures).
+
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+ambientCG licence: https://docs.ambientcg.com/license/
+
+src/textures.js composites these at load time: the asphalt photo is tiled at
+world scale and the lane markings, patches, tyre polish and cracks are painted
+on top; the grass photo is baked into a 4x4 macro tile with soft per-tile drift.
+If any file is missing the game falls back to its procedural canvas textures.

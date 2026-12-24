@@ -1,0 +1,183 @@
+{
+  "glbName": "Tamarack-62.glb",
+  "wrapY": 3.141592653589793,
+  "deckLabel": "Deck",
+  "corners": [
+    {
+      "key": "FL",
+      "centre": [
+        1.397,
+        0.353,
+        -0.779
+      ],
+      "axle": "z",
+      "spinSign": -1,
+      "spin": [
+        "Tire_FL",
+        "Rim_Barrel_FL",
+        "Rim_Centre_FL",
+        "Rim_Bolts_FL",
+        "Brake_Disc_FL",
+        "Disc_Hat_FL",
+        "Disc_Vanes_FL",
+        "Centre_Nut_FL",
+        "Drive_Pins_FL"
+      ],
+      "fixed": [
+        "Caliper_FL",
+        "Caliper_Bolts_FL",
+        "Upright_FL",
+        "Brake_Hose_FL"
+      ]
+    },
+    {
+      "key": "FR",
+      "centre": [
+        1.397,
+        0.353,
+        0.779
+      ],
+      "axle": "z",
+      "spinSign": -1,
+      "spin": [
+        "Tire_FR",
+        "Rim_Barrel_FR",
+        "Rim_Centre_FR",
+        "Rim_Bolts_FR",
+        "Brake_Disc_FR",
+        "Disc_Hat_FR",
+        "Disc_Vanes_FR",
+        "Centre_Nut_FR",
+        "Drive_Pins_FR"
+      ],
+      "fixed": [
+        "Caliper_FR",
+        "Caliper_Bolts_FR",
+        "Upright_FR",
+        "Brake_Hose_FR"
+      ]
+    },
+    {
+      "key": "RL",
+      "centre": [
+        -1.397,
+        0.353,
+        -0.7915
+      ],
+      "axle": "z",
+      "spinSign": -1,
+      "spin": [
+        "Tire_RL",
+        "Rim_Barrel_RL",
+        "Rim_Centre_RL",
+        "Rim_Bolts_RL",
+        "Brake_Disc_RL",
+        "Disc_Hat_RL",
+        "Disc_Vanes_RL",
+        "Centre_Nut_RL",
+        "Drive_Pins_RL"
+      ],
+      "fixed": [
+        "Caliper_RL",
+        "Caliper_Bolts_RL",
+        "Upright_RL",
+        "Brake_Hose_RL"
+      ]
+    },
+    {
+      "key": "RR",
+      "centre": [
+        -1.397,
+        0.353,
+        0.7915
+      ],
+      "axle": "z",
+      "spinSign": -1,
+      "spin": [
+        "Tire_RR",
+        "Rim_Barrel_RR",
+        "Rim_Centre_RR",
+        "Rim_Bolts_RR",
+        "Brake_Disc_RR",
+        "Disc_Hat_RR",
+        "Disc_Vanes_RR",
+        "Centre_Nut_RR",
+        "Drive_Pins_RR"
+      ],
+      "fixed": [
+        "Caliper_RR",
+        "Caliper_Bolts_RR",
+        "Upright_RR",
+        "Brake_Hose_RR"
+      ]
+    }
+  ],
+  "doorKeys": [],
+  "panels": [],
+  "engine": {
+    "c": [
+      1.62,
+      0.4,
+      0
+    ],
+    "ry": 0,
+    "s": 0.82,
+    "hoseEnd": 0.58
+  },
+  "radiator": {
+    "c": [
+      2.08,
+      0.31,
+      0
+    ],
+    "ry": 1.5707963267948966,
+    "w": 1.2,
+    "h": 0.32
+  },
+  "vents": [
+    {
+      "c": [
+        -1.9,
+        0.7,
+        -0.978
+      ],
+      "ry": 3.221592653589793,
+      "w": 0.32,
+      "h": 0.17
+    },
+    {
+      "c": [
+        -1.9,
+        0.7,
+        0.978
+      ],
+      "ry": -0.08,
+      "w": 0.32,
+      "h": 0.17
+    }
+  ],
+  "paintMats": [
+    "Paint_Livery",
+    "Paint_Black_Satin"
+  ],
+  "lamps": [
+    "LED_White",
+    "LED_Red"
+  ],
+  "shellRe": "^(Body_Side|Radiator|Arch_Liner|Gap_Seals|Front_Bulkhead|Rear_Bulkhead|Front_Bumper|Rear_Bumper|Front_Fender|Door_L|Door_R|Door_Glass|Door_Cards|Quarter_Glass|Hood|Deck_Lid|Roof|Windshield|Rear_Window|Cowl|Splitter|Spoiler|Grille_|Brake_Duct|Mirror_|Window_Channel|Windshield_Banner|Side_Skirt|Diffuser|Headlight_|Taillight_|Tail_Plate|Rain_Light|Antenna|Fuel_Flap|Rear_Valance)",
+  "glassRe": "Glass|Windshield|Rear_Window",
+  "flowNames": [
+    "Grille",
+    "Extractors",
+    "Brakes",
+    "Sides",
+    "Floor"
+  ],
+  "flowCols": [
+    "#0474ff",
+    "#00ac62",
+    "#ff9600",
+    "#e62e41",
+    "#8a5cf6"
+  ]
+}

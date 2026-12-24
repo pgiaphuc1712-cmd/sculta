@@ -1,0 +1,163 @@
+{
+  "glbName": "Tidewater-63.glb",
+  "wrapY": -1.5707963267948966,
+  "deckLabel": "Deck",
+  "corners": [
+    {
+      "key": "FL",
+      "centre": [
+        0.812,
+        0.325,
+        1.395
+      ],
+      "axle": "x",
+      "spinSign": 1,
+      "spin": [
+        "Tyre_FL",
+        "Rim_FL",
+        "Disc_FL",
+        "Hub_FL",
+        "Wheel_FL",
+        "WheelNuts_FL"
+      ],
+      "fixed": [
+        "Caliper_FL",
+        "Pistons_FL"
+      ]
+    },
+    {
+      "key": "FR",
+      "centre": [
+        -0.812,
+        0.325,
+        1.395
+      ],
+      "axle": "x",
+      "spinSign": 1,
+      "spin": [
+        "Tyre_FR",
+        "Rim_FR",
+        "Disc_FR",
+        "Hub_FR",
+        "Wheel_FR",
+        "WheelNuts_FR"
+      ],
+      "fixed": [
+        "Caliper_FR",
+        "Pistons_FR"
+      ]
+    },
+    {
+      "key": "RL",
+      "centre": [
+        0.818,
+        0.325,
+        -1.395
+      ],
+      "axle": "x",
+      "spinSign": 1,
+      "spin": [
+        "Tyre_RL",
+        "Rim_RL",
+        "Disc_RL",
+        "Hub_RL",
+        "Wheel_RL",
+        "WheelNuts_RL"
+      ],
+      "fixed": [
+        "Caliper_RL",
+        "Pistons_RL"
+      ]
+    },
+    {
+      "key": "RR",
+      "centre": [
+        -0.818,
+        0.325,
+        -1.395
+      ],
+      "axle": "x",
+      "spinSign": 1,
+      "spin": [
+        "Tyre_RR",
+        "Rim_RR",
+        "Disc_RR",
+        "Hub_RR",
+        "Wheel_RR",
+        "WheelNuts_RR"
+      ],
+      "fixed": [
+        "Caliper_RR",
+        "Pistons_RR"
+      ]
+    }
+  ],
+  "doorKeys": [],
+  "panels": [],
+  "engine": {
+    "c": [
+      0,
+      0.42,
+      1.38
+    ],
+    "ry": -1.5707963267948966,
+    "s": 0.85,
+    "hoseEnd": 0.72
+  },
+  "radiator": {
+    "c": [
+      0,
+      0.33,
+      2.02
+    ],
+    "ry": 0,
+    "rx": -0.15,
+    "w": 1.06,
+    "h": 0.34
+  },
+  "vents": [
+    {
+      "c": [
+        0.982,
+        0.66,
+        -1.72
+      ],
+      "ry": 1.8707963267948966,
+      "w": 0.3,
+      "h": 0.15
+    },
+    {
+      "c": [
+        -0.982,
+        0.66,
+        -1.72
+      ],
+      "ry": -1.8707963267948966,
+      "w": 0.3,
+      "h": 0.15
+    }
+  ],
+  "paintMats": [
+    "Paint_Tidewater_Clearcoat"
+  ],
+  "lamps": [
+    "Light_White",
+    "Light_Red"
+  ],
+  "shellRe": "^(InnerStructure|FrontBumper|RearBumper|Fender_|Door_|DoorGlass|QuarterGlass|Hood|DeckLid|Roof|Windshield|RearWindow|CowlPanel|QuarterPanel|SideSill|SideSkirt|FrontSplitter|Spoiler|MirrorSail|Mirror_Housing|Grille_|LowerIntake|NoseBand|TailBand|Taillight_|Headlight_|RainLight|BPillarTrim|Diffuser_|Undertray|SplitterRiser|SplitterRod)",
+  "glassRe": "Glass|Windshield|RearWindow",
+  "flowNames": [
+    "Grille",
+    "Extractors",
+    "Brakes",
+    "Sides",
+    "Floor"
+  ],
+  "flowCols": [
+    "#0474ff",
+    "#00ac62",
+    "#ff9600",
+    "#e62e41",
+    "#8a5cf6"
+  ]
+}

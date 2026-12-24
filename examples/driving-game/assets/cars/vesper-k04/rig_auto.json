@@ -1,0 +1,137 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        -1.448,
+        0.356,
+        0.8235
+      ],
+      "spinNode": "Wheel_FL",
+      "radius": 0.3557,
+      "steerNodes": [
+        "Monobloc caliper FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        -1.448,
+        0.356,
+        -0.8235
+      ],
+      "spinNode": "Wheel_FR",
+      "radius": 0.3557,
+      "steerNodes": [
+        "Monobloc caliper FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        1.432,
+        0.376,
+        0.8305
+      ],
+      "spinNode": "Wheel_RL",
+      "radius": 0.3757,
+      "steerNodes": [
+        "Monobloc caliper RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        1.432,
+        0.376,
+        -0.8305
+      ],
+      "spinNode": "Wheel_RR",
+      "radius": 0.3757,
+      "steerNodes": [
+        "Monobloc caliper RR"
+      ]
+    }
+  },
+  "forward": [
+    -1,
+    0,
+    0
+  ],
+  "spinAxis": [
+    0,
+    0,
+    1
+  ],
+  "longAxis": 0,
+  "frontSign": -1,
+  "size": [
+    4.7998,
+    1.119,
+    2.124
+  ],
+  "bbox": {
+    "min": [
+      -2.3998,
+      0.0003,
+      -1.062
+    ],
+    "max": [
+      2.3999,
+      1.1192,
+      1.062
+    ]
+  },
+  "roles": {
+    "paint": [
+      "01 | RIFT • race"
+    ],
+    "glass": [
+      "15 | RIFT • visor",
+      "05 | smoked sapphire"
+    ],
+    "lamps": [
+      "08 | ion DRL",
+      "09 | ruby light guide",
+      "25 | airbrake LED"
+    ],
+    "body": [
+      "02 | cavity",
+      "07 | forged tungsten",
+      "16 | end plates",
+      "04 | graphite twill",
+      "06 | turned alloy",
+      "17 | end trims",
+      "10 | ceramic teal",
+      "03 | sport compound",
+      "11 | ceramic rotor",
+      "21 | carbon satin",
+      "24 | satin carbon",
+      "22 | acid yellow",
+      "23 | hot ceramic",
+      "18 | ultraviolet",
+      "20 | shot peened",
+      "19 | thermal bronze"
+    ]
+  },
+  "materialNames": [
+    "01 | RIFT • race",
+    "02 | cavity",
+    "15 | RIFT • visor",
+    "05 | smoked sapphire",
+    "07 | forged tungsten",
+    "16 | end plates",
+    "04 | graphite twill",
+    "06 | turned alloy",
+    "17 | end trims",
+    "10 | ceramic teal",
+    "08 | ion DRL",
+    "09 | ruby light guide",
+    "03 | sport compound",
+    "11 | ceramic rotor",
+    "21 | carbon satin",
+    "24 | satin carbon",
+    "22 | acid yellow",
+    "23 | hot ceramic",
+    "18 | ultraviolet",
+    "20 | shot peened",
+    "19 | thermal bronze",
+    "25 | airbrake LED"
+  ]
+}

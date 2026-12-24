@@ -1,0 +1,145 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        -1.302,
+        0.335,
+        0.806
+      ],
+      "spinNode": "Wheel_FL",
+      "radius": 0.335,
+      "steerNodes": [
+        "Monobloc caliper FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        -1.302,
+        0.335,
+        -0.806
+      ],
+      "spinNode": "Wheel_FR",
+      "radius": 0.335,
+      "steerNodes": [
+        "Monobloc caliper FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        1.302,
+        0.348,
+        0.815
+      ],
+      "spinNode": "Wheel_RL",
+      "radius": 0.348,
+      "steerNodes": [
+        "Monobloc caliper RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        1.302,
+        0.348,
+        -0.815
+      ],
+      "spinNode": "Wheel_RR",
+      "radius": 0.348,
+      "steerNodes": [
+        "Monobloc caliper RR"
+      ]
+    }
+  },
+  "forward": [
+    -1,
+    0,
+    0
+  ],
+  "spinAxis": [
+    0,
+    0,
+    1
+  ],
+  "longAxis": 0,
+  "frontSign": -1,
+  "size": [
+    4.4446,
+    1.183,
+    2.21
+  ],
+  "bbox": {
+    "min": [
+      -2.2166,
+      0,
+      -1.105
+    ],
+    "max": [
+      2.228,
+      1.183,
+      1.105
+    ]
+  },
+  "roles": {
+    "paint": [
+      "01 | ice silver"
+    ],
+    "glass": [
+      "15 | smoke glass",
+      "05 | smoked sapphire"
+    ],
+    "lamps": [
+      "20 | instruments",
+      "21 | OLED",
+      "08 | ion DRL",
+      "09 | ruby light guide",
+      "25 | footlight"
+    ],
+    "body": [
+      "13 | black anodized",
+      "04 | graphite twill",
+      "07 | forged tungsten",
+      "02 | cavity",
+      "22 | alcantara",
+      "16 | bordeaux",
+      "17 | espresso hide",
+      "19 | linen thread",
+      "06 | turned alloy",
+      "12 | bright alloy",
+      "23 | vermilion",
+      "14 | persimmon",
+      "26 | oxblood grain",
+      "24 | bronze headers",
+      "11 | ceramic rotor",
+      "27 | black insulation",
+      "03 | sport compound",
+      "10 | ceramic saffron"
+    ]
+  },
+  "materialNames": [
+    "01 | ice silver",
+    "15 | smoke glass",
+    "13 | black anodized",
+    "04 | graphite twill",
+    "07 | forged tungsten",
+    "02 | cavity",
+    "22 | alcantara",
+    "16 | bordeaux",
+    "17 | espresso hide",
+    "19 | linen thread",
+    "06 | turned alloy",
+    "12 | bright alloy",
+    "05 | smoked sapphire",
+    "20 | instruments",
+    "21 | OLED",
+    "23 | vermilion",
+    "08 | ion DRL",
+    "14 | persimmon",
+    "09 | ruby light guide",
+    "26 | oxblood grain",
+    "25 | footlight",
+    "24 | bronze headers",
+    "11 | ceramic rotor",
+    "27 | black insulation",
+    "03 | sport compound",
+    "10 | ceramic saffron"
+  ]
+}

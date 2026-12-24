@@ -1,0 +1,199 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        1.397,
+        0.353,
+        -0.7785
+      ],
+      "spinNode": "Tire_FL",
+      "radius": 0.3527,
+      "steerNodes": [
+        "Arch_Liner_FL",
+        "Brake_Hose_FL",
+        "Caliper_Bolts_FL",
+        "Caliper_FL",
+        "Upright_FL",
+        "Brake_Disc_FL",
+        "Centre_Nut_FL",
+        "Disc_Hat_FL",
+        "Disc_Vanes_FL",
+        "Drive_Pins_FL",
+        "Rim_Barrel_FL",
+        "Rim_Bolts_FL",
+        "Rim_Centre_FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        1.397,
+        0.353,
+        0.7785
+      ],
+      "spinNode": "Tire_FR",
+      "radius": 0.3527,
+      "steerNodes": [
+        "Arch_Liner_FR",
+        "Brake_Hose_FR",
+        "Caliper_Bolts_FR",
+        "Caliper_FR",
+        "Upright_FR",
+        "Brake_Disc_FR",
+        "Centre_Nut_FR",
+        "Disc_Hat_FR",
+        "Disc_Vanes_FR",
+        "Drive_Pins_FR",
+        "Rim_Barrel_FR",
+        "Rim_Bolts_FR",
+        "Rim_Centre_FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        -1.397,
+        0.353,
+        -0.7915
+      ],
+      "spinNode": "Tire_RL",
+      "radius": 0.3527,
+      "steerNodes": [
+        "Arch_Liner_RL",
+        "Brake_Hose_RL",
+        "Caliper_Bolts_RL",
+        "Caliper_RL",
+        "Upright_RL",
+        "Brake_Disc_RL",
+        "Centre_Nut_RL",
+        "Disc_Hat_RL",
+        "Disc_Vanes_RL",
+        "Drive_Pins_RL",
+        "Rim_Barrel_RL",
+        "Rim_Bolts_RL",
+        "Rim_Centre_RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        -1.397,
+        0.353,
+        0.7915
+      ],
+      "spinNode": "Tire_RR",
+      "radius": 0.3527,
+      "steerNodes": [
+        "Arch_Liner_RR",
+        "Brake_Hose_RR",
+        "Caliper_Bolts_RR",
+        "Caliper_RR",
+        "Upright_RR",
+        "Brake_Disc_RR",
+        "Centre_Nut_RR",
+        "Disc_Hat_RR",
+        "Disc_Vanes_RR",
+        "Drive_Pins_RR",
+        "Rim_Barrel_RR",
+        "Rim_Bolts_RR",
+        "Rim_Centre_RR"
+      ]
+    }
+  },
+  "forward": [
+    1,
+    0,
+    0
+  ],
+  "spinAxis": [
+    0,
+    0,
+    -1
+  ],
+  "longAxis": 0,
+  "frontSign": 1,
+  "size": [
+    4.897,
+    1.2831,
+    2.1018
+  ],
+  "bbox": {
+    "min": [
+      -2.4705,
+      0.0003,
+      -1.0509
+    ],
+    "max": [
+      2.4264,
+      1.2835,
+      1.0509
+    ]
+  },
+  "roles": {
+    "paint": [
+      "Paint_Black_Satin",
+      "Paint_Livery"
+    ],
+    "glass": [
+      "Mirror_Glass",
+      "Glass_Frit",
+      "Glass_Tinted",
+      "Glass_Clear",
+      "Lens_Optic"
+    ],
+    "lamps": [
+      "LED_White",
+      "LED_Red",
+      "Lens_Red"
+    ],
+    "body": [
+      "Carbon_Fibre",
+      "Metal_Steel",
+      "Plastic_Black",
+      "Rubber_Seal",
+      "Metal_Polished",
+      "Liner_Black",
+      "Titanium_Heat",
+      "Radiator",
+      "Alcantara",
+      "Display",
+      "Copper_Anodised",
+      "Harness",
+      "Cage_Paint",
+      "Seat_Fabric",
+      "Metal_Dark",
+      "Chrome",
+      "Brake_Disc",
+      "Wheel_Bronze",
+      "Tire_Rubber"
+    ]
+  },
+  "materialNames": [
+    "Carbon_Fibre",
+    "Paint_Black_Satin",
+    "Metal_Steel",
+    "Paint_Livery",
+    "Plastic_Black",
+    "Rubber_Seal",
+    "Metal_Polished",
+    "Liner_Black",
+    "Mirror_Glass",
+    "Titanium_Heat",
+    "Radiator",
+    "Glass_Frit",
+    "Glass_Tinted",
+    "Alcantara",
+    "Display",
+    "Copper_Anodised",
+    "Harness",
+    "Cage_Paint",
+    "Seat_Fabric",
+    "Metal_Dark",
+    "Glass_Clear",
+    "LED_White",
+    "Lens_Optic",
+    "Chrome",
+    "LED_Red",
+    "Lens_Red",
+    "Brake_Disc",
+    "Wheel_Bronze",
+    "Tire_Rubber"
+  ]
+}

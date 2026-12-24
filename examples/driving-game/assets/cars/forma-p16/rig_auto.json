@@ -1,0 +1,181 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        -1.53,
+        0.35,
+        0.8335
+      ],
+      "spinNode": "Wheel_FL",
+      "radius": 0.3498,
+      "steerNodes": [
+        "Monobloc caliper FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        -1.53,
+        0.35,
+        -0.8335
+      ],
+      "spinNode": "Wheel_FR",
+      "radius": 0.3498,
+      "steerNodes": [
+        "Monobloc caliper FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        1.53,
+        0.35,
+        0.8335
+      ],
+      "spinNode": "Wheel_RL",
+      "radius": 0.3498,
+      "steerNodes": [
+        "Monobloc caliper RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        1.53,
+        0.35,
+        -0.8335
+      ],
+      "spinNode": "Wheel_RR",
+      "radius": 0.3498,
+      "steerNodes": [
+        "Monobloc caliper RR"
+      ]
+    }
+  },
+  "forward": [
+    -1,
+    0,
+    0
+  ],
+  "spinAxis": [
+    0,
+    0,
+    1
+  ],
+  "longAxis": 0,
+  "frontSign": -1,
+  "size": [
+    5.0051,
+    1.1719,
+    2.0852
+  ],
+  "bbox": {
+    "min": [
+      -2.5031,
+      0.0002,
+      -1.0426
+    ],
+    "max": [
+      2.502,
+      1.1722,
+      1.0426
+    ]
+  },
+  "roles": {
+    "paint": [
+      "Ink | midnight",
+      "Fire | Rosso rame",
+      "Milk | pearl",
+      "Livery Type",
+      "Livery Leaf",
+      "Launch Pearl",
+      "Livery Pearl",
+      "Livery Ink"
+    ],
+    "glass": [
+      "Garnet | reflector",
+      "Garnet | optical cover",
+      "Laminate | windscreen",
+      "Lamp | prism",
+      "Visor | fused silica",
+      "Optic | anodised",
+      "Optic | ice blue glass",
+      "05 | smoked sapphire",
+      "Lamp | prism"
+    ],
+    "lamps": [
+      "09 | ruby light guide",
+      "Number | electroluminescent",
+      "Marker | amber",
+      "09 | ruby light guide"
+    ],
+    "body": [
+      "07 | forged tungsten",
+      "Ink | midnight",
+      "Fire | Rosso rame",
+      "04 | graphite twill",
+      "02 | cavity",
+      "Milk | pearl",
+      "Livery Type",
+      "Livery Leaf",
+      "Launch Pearl",
+      "06 | turned alloy",
+      "Livery Pearl",
+      "Livery Ink",
+      "Frit | edge black",
+      "Gold | film",
+      "Laminate | quarter",
+      "Race ink",
+      "02 | cavity",
+      "07 | forged tungsten",
+      "Gold | film",
+      "11 | ceramic rotor",
+      "06 | turned alloy",
+      "03 | sport compound",
+      "Fire | Rosso rame",
+      "Milk | pearl",
+      "Ink | midnight",
+      "04 | graphite twill",
+      "Fibre | harness red"
+    ]
+  },
+  "materialNames": [
+    "07 | forged tungsten",
+    "Ink | midnight",
+    "Fire | Rosso rame",
+    "04 | graphite twill",
+    "02 | cavity",
+    "09 | ruby light guide",
+    "Milk | pearl",
+    "Livery Type",
+    "Livery Leaf",
+    "Garnet | reflector",
+    "Launch Pearl",
+    "06 | turned alloy",
+    "Garnet | optical cover",
+    "Livery Pearl",
+    "Livery Ink",
+    "Laminate | windscreen",
+    "Frit | edge black",
+    "Number | electroluminescent",
+    "Gold | film",
+    "Laminate | quarter",
+    "Lamp | prism",
+    "Visor | fused silica",
+    "Optic | anodised",
+    "Race ink",
+    "Optic | ice blue glass",
+    "02 | cavity",
+    "07 | forged tungsten",
+    "Gold | film",
+    "11 | ceramic rotor",
+    "06 | turned alloy",
+    "03 | sport compound",
+    "Fire | Rosso rame",
+    "Milk | pearl",
+    "Ink | midnight",
+    "04 | graphite twill",
+    "05 | smoked sapphire",
+    "Fibre | harness red",
+    "Marker | amber",
+    "Lamp | prism",
+    "09 | ruby light guide"
+  ]
+}

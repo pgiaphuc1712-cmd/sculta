@@ -1,0 +1,167 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        -1.34,
+        0.344,
+        0.8119
+      ],
+      "spinNode": "Wheel_FL",
+      "radius": 0.3438,
+      "steerNodes": [
+        "Drive boss FL",
+        "Disc_FL",
+        "Hex fastener FL",
+        "Lock face FL",
+        "Lock_FL",
+        "Monobloc caliper FL",
+        "Corner_FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        -1.34,
+        0.344,
+        -0.8119
+      ],
+      "spinNode": "Wheel_FR",
+      "radius": 0.3438,
+      "steerNodes": [
+        "Drive boss FR",
+        "Disc_FR",
+        "Hex fastener FR",
+        "Lock face FR",
+        "Lock_FR",
+        "Monobloc caliper FR",
+        "Corner_FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        1.34,
+        0.344,
+        0.8079
+      ],
+      "spinNode": "Wheel_RL",
+      "radius": 0.3438,
+      "steerNodes": [
+        "Drive boss RL",
+        "Disc_RL",
+        "Hex fastener RL",
+        "Lock face RL",
+        "Lock_RL",
+        "Monobloc caliper RL",
+        "Corner_RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        1.34,
+        0.344,
+        -0.8079
+      ],
+      "spinNode": "Wheel_RR",
+      "radius": 0.3438,
+      "steerNodes": [
+        "Drive boss RR",
+        "Disc_RR",
+        "Hex fastener RR",
+        "Lock face RR",
+        "Lock_RR",
+        "Monobloc caliper RR",
+        "Corner_RR"
+      ]
+    }
+  },
+  "forward": [
+    -1,
+    0,
+    0
+  ],
+  "spinAxis": [
+    0,
+    0,
+    1
+  ],
+  "longAxis": 0,
+  "frontSign": -1,
+  "size": [
+    4.32,
+    1.2479,
+    2.1469
+  ],
+  "bbox": {
+    "min": [
+      -2.16,
+      0.0002,
+      -1.0734
+    ],
+    "max": [
+      2.16,
+      1.2482,
+      1.0734
+    ]
+  },
+  "roles": {
+    "paint": [
+      "01 | KAIRO • race"
+    ],
+    "glass": [
+      "05 | smoked sapphire",
+      "15 | KAIRO • visor"
+    ],
+    "lamps": [
+      "28 | telemetry",
+      "08 | honey light",
+      "09 | ruby light guide"
+    ],
+    "body": [
+      "04 | graphite twill",
+      "22 | nitrided steel",
+      "21 | titanium",
+      "23 | hard anodised",
+      "24 | vermilion",
+      "20 | EPDM",
+      "17 | end trims",
+      "26 | chalk",
+      "27 | suede",
+      "25 | jade",
+      "12 | anodised graphite",
+      "02 | cavity",
+      "07 | forged tungsten",
+      "11 | ceramic rotor",
+      "06 | turned alloy",
+      "10 | ochre",
+      "16 | end plates",
+      "03 | sport compound",
+      "29 | exhaust"
+    ]
+  },
+  "materialNames": [
+    "04 | graphite twill",
+    "22 | nitrided steel",
+    "21 | titanium",
+    "23 | hard anodised",
+    "24 | vermilion",
+    "20 | EPDM",
+    "17 | end trims",
+    "26 | chalk",
+    "27 | suede",
+    "25 | jade",
+    "12 | anodised graphite",
+    "02 | cavity",
+    "07 | forged tungsten",
+    "11 | ceramic rotor",
+    "06 | turned alloy",
+    "10 | ochre",
+    "16 | end plates",
+    "03 | sport compound",
+    "28 | telemetry",
+    "29 | exhaust",
+    "08 | honey light",
+    "05 | smoked sapphire",
+    "01 | KAIRO • race",
+    "09 | ruby light guide",
+    "15 | KAIRO • visor"
+  ]
+}

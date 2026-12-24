@@ -26,3 +26,7 @@ notes/
 
 # Local experimental workspace (independent Cargo workspace & git repo)
 caulker/
+
+# JS deps / build output
+**/node_modules/
+examples/island-drive/dist/

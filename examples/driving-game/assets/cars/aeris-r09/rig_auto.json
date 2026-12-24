@@ -1,0 +1,127 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        -1.48,
+        0.35,
+        0.8585
+      ],
+      "spinNode": "Wheel_FL",
+      "radius": 0.3498,
+      "steerNodes": [
+        "Monobloc caliper FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        -1.48,
+        0.35,
+        -0.8585
+      ],
+      "spinNode": "Wheel_FR",
+      "radius": 0.3498,
+      "steerNodes": [
+        "Monobloc caliper FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        1.48,
+        0.363,
+        0.8525
+      ],
+      "spinNode": "Wheel_RL",
+      "radius": 0.3627,
+      "steerNodes": [
+        "Monobloc caliper RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        1.48,
+        0.363,
+        -0.8525
+      ],
+      "spinNode": "Wheel_RR",
+      "radius": 0.3627,
+      "steerNodes": [
+        "Monobloc caliper RR"
+      ]
+    }
+  },
+  "forward": [
+    -1,
+    0,
+    0
+  ],
+  "spinAxis": [
+    0,
+    0,
+    1
+  ],
+  "longAxis": 0,
+  "frontSign": -1,
+  "size": [
+    5,
+    1.0869,
+    2.0812
+  ],
+  "bbox": {
+    "min": [
+      -2.503,
+      0.0002,
+      -1.0406
+    ],
+    "max": [
+      2.497,
+      1.0871,
+      1.0406
+    ]
+  },
+  "roles": {
+    "paint": [
+      "01 | papaya satin"
+    ],
+    "glass": [
+      "05 | smoked sapphire"
+    ],
+    "lamps": [
+      "08 | ion DRL",
+      "09 | ruby light guide",
+      "13 | amber metal",
+      "19 | telemetry"
+    ],
+    "body": [
+      "18 | Solar 09",
+      "07 | forged tungsten",
+      "15 | solar tint",
+      "04 | graphite twill",
+      "02 | cavity",
+      "14 | suede",
+      "10 | ceramic teal",
+      "06 | turned alloy",
+      "12 | frost ceramic",
+      "03 | sport compound",
+      "11 | ceramic rotor"
+    ]
+  },
+  "materialNames": [
+    "18 | Solar 09",
+    "07 | forged tungsten",
+    "15 | solar tint",
+    "04 | graphite twill",
+    "02 | cavity",
+    "01 | papaya satin",
+    "14 | suede",
+    "05 | smoked sapphire",
+    "08 | ion DRL",
+    "10 | ceramic teal",
+    "09 | ruby light guide",
+    "13 | amber metal",
+    "06 | turned alloy",
+    "12 | frost ceramic",
+    "19 | telemetry",
+    "03 | sport compound",
+    "11 | ceramic rotor"
+  ]
+}

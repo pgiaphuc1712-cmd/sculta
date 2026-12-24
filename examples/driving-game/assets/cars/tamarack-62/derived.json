@@ -1,0 +1,30 @@
+{
+  "size_m": [
+    4.897,
+    1.2831,
+    2.1018
+  ],
+  "bbox_min": [
+    -2.4705,
+    0.0003,
+    -1.0509
+  ],
+  "bbox_max": [
+    2.4264,
+    1.2835,
+    1.0509
+  ],
+  "tris": 686920,
+  "nodes": 157,
+  "hasImages": true,
+  "materialCount": 29,
+  "wheelbase_m": 0,
+  "track_f_m": 0,
+  "track_r_m": 0,
+  "wheel_radius_m": 0.353,
+  "front_z": 0,
+  "tyre_mm": {
+    "d": 705,
+    "w": 363
+  }
+}

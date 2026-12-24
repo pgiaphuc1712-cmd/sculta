@@ -1,0 +1,263 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        -1.6334,
+        0.3722,
+        0.8614
+      ],
+      "spinNode": "Wheel_FL",
+      "radius": 0.3722,
+      "steerNodes": [
+        "Door_FL",
+        "Caliper_FL",
+        "Brake_caliper_FL",
+        "Seat_FL",
+        "Cabin_seat_FL",
+        "Cabin_seatback_FL",
+        "Table_FL",
+        "Cabin_table_FL",
+        "Cabin_table_inlay_FL",
+        "Display_FL",
+        "Display_body_FL",
+        "Display_screen_FL",
+        "Cabin_seatbase_FL",
+        "Spindle_FL",
+        "Upright_FL",
+        "Lower_FL",
+        "Wishbone_FL",
+        "Brace_FL",
+        "Upper_FL",
+        "Wishbone_FL",
+        "Brace_FL",
+        "Damper_FL",
+        "Damper_body_FL",
+        "Piston_rod_FL",
+        "AIR_bellows_FL",
+        "Collar_low_FL",
+        "Collar_top_FL",
+        "Yoke_arm_FL",
+        "Yoke_base_FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        -1.6334,
+        0.3722,
+        -0.8614
+      ],
+      "spinNode": "Wheel_FR",
+      "radius": 0.3722,
+      "steerNodes": [
+        "Door_FR",
+        "Caliper_FR",
+        "Brake_caliper_FR",
+        "Seat_FR",
+        "Cabin_seat_FR",
+        "Cabin_seatback_FR",
+        "Table_FR",
+        "Cabin_table_FR",
+        "Cabin_table_inlay_FR",
+        "Display_FR",
+        "Display_body_FR",
+        "Display_screen_FR",
+        "Cabin_seatbase_FR",
+        "Spindle_FR",
+        "Upright_FR",
+        "Lower_FR",
+        "Wishbone_FR",
+        "Brace_FR",
+        "Upper_FR",
+        "Wishbone_FR",
+        "Brace_FR",
+        "Damper_FR",
+        "Damper_body_FR",
+        "Piston_rod_FR",
+        "AIR_bellows_FR",
+        "Collar_low_FR",
+        "Collar_top_FR",
+        "Yoke_arm_FR",
+        "Yoke_base_FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        1.6334,
+        0.3722,
+        0.8614
+      ],
+      "spinNode": "Wheel_RL",
+      "radius": 0.3722,
+      "steerNodes": [
+        "Door_RL",
+        "Caliper_RL",
+        "Brake_caliper_RL",
+        "Seat_RL",
+        "Cabin_seat_RL",
+        "Seatback_RL",
+        "Cabin_seatback_RL",
+        "Footrest_RL",
+        "Cabin_footrest_RL",
+        "Cabin_seatbase_RL",
+        "Spindle_RL",
+        "Upright_RL",
+        "Lower_RL",
+        "Wishbone_RL",
+        "Brace_RL",
+        "Upper_RL",
+        "Wishbone_RL",
+        "Brace_RL",
+        "Damper_RL",
+        "Damper_body_RL",
+        "Piston_rod_RL",
+        "AIR_bellows_RL",
+        "Collar_low_RL",
+        "Collar_top_RL",
+        "Yoke_arm_RL",
+        "Yoke_base_RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        1.6334,
+        0.3722,
+        -0.8614
+      ],
+      "spinNode": "Wheel_RR",
+      "radius": 0.3722,
+      "steerNodes": [
+        "Door_RR",
+        "Caliper_RR",
+        "Brake_caliper_RR",
+        "Seat_RR",
+        "Cabin_seat_RR",
+        "Seatback_RR",
+        "Cabin_seatback_RR",
+        "Footrest_RR",
+        "Cabin_footrest_RR",
+        "Cabin_seatbase_RR",
+        "Spindle_RR",
+        "Upright_RR",
+        "Lower_RR",
+        "Wishbone_RR",
+        "Brace_RR",
+        "Upper_RR",
+        "Wishbone_RR",
+        "Brace_RR",
+        "Damper_RR",
+        "Damper_body_RR",
+        "Piston_rod_RR",
+        "AIR_bellows_RR",
+        "Collar_low_RR",
+        "Collar_top_RR",
+        "Yoke_arm_RR",
+        "Yoke_base_RR"
+      ]
+    }
+  },
+  "forward": [
+    -1,
+    0,
+    0
+  ],
+  "spinAxis": [
+    0,
+    0,
+    1
+  ],
+  "longAxis": 0,
+  "frontSign": -1,
+  "size": [
+    5.2997,
+    1.5294,
+    2.1939
+  ],
+  "bbox": {
+    "min": [
+      -2.5853,
+      0,
+      -1.097
+    ],
+    "max": [
+      2.7143,
+      1.5294,
+      1.097
+    ]
+  },
+  "roles": {
+    "paint": [
+      "01 | Regalia teal"
+    ],
+    "glass": [
+      "15 | cabin glass",
+      "15 | panoramic glass",
+      "21 | mirror glass"
+    ],
+    "lamps": [
+      "08 | headlight LED",
+      "10 | indicator amber",
+      "14 | lamp housing"
+    ],
+    "body": [
+      "02 | ivory two-tone",
+      "03 | satin copper",
+      "04 | bright metal",
+      "05 | gloss black",
+      "06 | satin black",
+      "07 | dark mesh",
+      "08 | daytime light",
+      "09 | tail light",
+      "11 | crystal",
+      "12 | tyre",
+      "13 | bronze blade",
+      "13 | dark bronze",
+      "14 | dark wheel",
+      "14 | brake disc",
+      "16 | clear lens",
+      "16 | smoked lens",
+      "17 | ivory leather",
+      "18 | dark teal leather",
+      "19 | carpet",
+      "20 | display",
+      "25 | engine alloy",
+      "26 | engine cover",
+      "24 | ambient light",
+      "27 | rear display",
+      "28 | suspension steel"
+    ]
+  },
+  "materialNames": [
+    "01 | Regalia teal",
+    "02 | ivory two-tone",
+    "03 | satin copper",
+    "04 | bright metal",
+    "05 | gloss black",
+    "06 | satin black",
+    "07 | dark mesh",
+    "08 | headlight LED",
+    "08 | daytime light",
+    "09 | tail light",
+    "10 | indicator amber",
+    "11 | crystal",
+    "12 | tyre",
+    "13 | bronze blade",
+    "13 | dark bronze",
+    "14 | dark wheel",
+    "14 | brake disc",
+    "15 | cabin glass",
+    "15 | panoramic glass",
+    "16 | clear lens",
+    "16 | smoked lens",
+    "17 | ivory leather",
+    "18 | dark teal leather",
+    "19 | carpet",
+    "20 | display",
+    "21 | mirror glass",
+    "25 | engine alloy",
+    "26 | engine cover",
+    "24 | ambient light",
+    "27 | rear display",
+    "28 | suspension steel",
+    "14 | lamp housing"
+  ]
+}

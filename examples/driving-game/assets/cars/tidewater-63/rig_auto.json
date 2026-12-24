@@ -1,0 +1,179 @@
+{
+  "corners": {
+    "FL": {
+      "centre": [
+        0.8324,
+        0.325,
+        1.395
+      ],
+      "spinNode": "Wheel_FL",
+      "radius": 0.1041,
+      "steerNodes": [
+        "Caliper_FL",
+        "Disc_FL",
+        "Hub_FL",
+        "Pistons_FL",
+        "Rim_FL",
+        "Tyre_FL",
+        "WheelNuts_FL",
+        "Upright_FL"
+      ]
+    },
+    "FR": {
+      "centre": [
+        -0.8324,
+        0.325,
+        1.395
+      ],
+      "spinNode": "Wheel_FR",
+      "radius": 0.1041,
+      "steerNodes": [
+        "Caliper_FR",
+        "Disc_FR",
+        "Hub_FR",
+        "Pistons_FR",
+        "Rim_FR",
+        "Tyre_FR",
+        "WheelNuts_FR",
+        "Upright_FR"
+      ]
+    },
+    "RL": {
+      "centre": [
+        0.8384,
+        0.325,
+        -1.395
+      ],
+      "spinNode": "Wheel_RL",
+      "radius": 0.1041,
+      "steerNodes": [
+        "Caliper_RL",
+        "Disc_RL",
+        "Hub_RL",
+        "Pistons_RL",
+        "Rim_RL",
+        "Tyre_RL",
+        "WheelNuts_RL",
+        "Upright_RL"
+      ]
+    },
+    "RR": {
+      "centre": [
+        -0.8384,
+        0.325,
+        -1.395
+      ],
+      "spinNode": "Wheel_RR",
+      "radius": 0.1041,
+      "steerNodes": [
+        "Caliper_RR",
+        "Disc_RR",
+        "Hub_RR",
+        "Pistons_RR",
+        "Rim_RR",
+        "Tyre_RR",
+        "WheelNuts_RR",
+        "Upright_RR"
+      ]
+    }
+  },
+  "forward": [
+    0,
+    0,
+    1
+  ],
+  "spinAxis": [
+    1,
+    0,
+    0
+  ],
+  "longAxis": 2,
+  "frontSign": 1,
+  "size": [
+    2.0088,
+    1.3014,
+    4.6392
+  ],
+  "bbox": {
+    "min": [
+      -1.0044,
+      0.0002,
+      -2.3249
+    ],
+    "max": [
+      1.0044,
+      1.3015,
+      2.3142
+    ]
+  },
+  "roles": {
+    "paint": [
+      "Paint_Tidewater_Clearcoat"
+    ],
+    "glass": [
+      "Glass_Tinted",
+      "Glass_CeramicFrit",
+      "Mirror_Glass"
+    ],
+    "lamps": [
+      "Light_White",
+      "Lens_Clear",
+      "Lens_Projector",
+      "Light_Red",
+      "Lens_SmokedRed"
+    ],
+    "body": [
+      "Trim_GlossBlack",
+      "Trim_SatinBlack",
+      "Trim_MatteBlack",
+      "Dash_Display",
+      "CarbonFibre_Clearcoat",
+      "Metal_BrushedSteel",
+      "Fabric_BlackSuede",
+      "CarbonFibre_Clearcoat",
+      "Exhaust_HeatTintedSteel",
+      "Fabric_TowStrap",
+      "Structure_Black",
+      "Metal_AnodisedCopper",
+      "Metal_Chrome",
+      "Fabric_IvoryWebbing",
+      "Metal_DarkSteel",
+      "Cage_PowdercoatGrey",
+      "Brake_CaliperIvory",
+      "Brake_Disc",
+      "Wheel_CopperSatin",
+      "Tyre_Rubber"
+    ]
+  },
+  "materialNames": [
+    "Trim_GlossBlack",
+    "Trim_SatinBlack",
+    "Trim_MatteBlack",
+    "Dash_Display",
+    "CarbonFibre_Clearcoat",
+    "Metal_BrushedSteel",
+    "Fabric_BlackSuede",
+    "Paint_Tidewater_Clearcoat",
+    "CarbonFibre_Clearcoat",
+    "Glass_Tinted",
+    "Glass_CeramicFrit",
+    "Exhaust_HeatTintedSteel",
+    "Fabric_TowStrap",
+    "Structure_Black",
+    "Metal_AnodisedCopper",
+    "Metal_Chrome",
+    "Light_White",
+    "Lens_Clear",
+    "Lens_Projector",
+    "Fabric_IvoryWebbing",
+    "Metal_DarkSteel",
+    "Mirror_Glass",
+    "Light_Red",
+    "Cage_PowdercoatGrey",
+    "Lens_SmokedRed",
+    "Brake_CaliperIvory",
+    "Brake_Disc",
+    "Wheel_CopperSatin",
+    "Tyre_Rubber"
+  ]
+}
